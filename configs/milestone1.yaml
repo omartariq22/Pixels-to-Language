@@ -1,0 +1,30 @@
+# Modest full-dataset experiment budget for a 6 GB GPU.
+seed: 42
+model:
+  model_type: scratch
+  num_classes: 200
+data:
+  img_size: 128
+  batch_size: 32
+  val_split: 0.2
+  num_workers: 2
+training:
+  num_epochs: 5
+  lr: 0.001
+  optimizer: adam
+  weight_decay: 0.0001
+  scheduler: cosine
+  patience: 5
+tracking:
+  experiment_name: milestone1
+tuning:
+  tuning_epochs: 1
+  grid:
+    lr: [0.0005, 0.001]
+    batch_size: [32]
+    weight_decay: [0.0001]
+  random:
+    lr: [0.0005, 0.001]
+    batch_size: [32]
+    weight_decay: [0.0001, 0.0001]
+    n_iter: 2
