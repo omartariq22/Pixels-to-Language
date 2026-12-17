@@ -57,9 +57,11 @@ class PipelineTests(unittest.TestCase):
                                   "label": ["a"] * 6 + ["b"] * 6,
                                   "description": ["a bird"] * 12,
                                   "file_name": [f"{i}.jpg" for i in range(12)]})
-        config = {"seed": 42, "model": {"model_type": "scratch", "num_classes": 2},
+        config = {"seed": 42, "model": {"model_type": "scratch", "num_classes": 2,
+                                       "residual": True, "dropout": .2},
                   "data": {"img_size": 64, "batch_size": 4, "val_split": .2, "num_workers": 0},
-                  "training": {"num_epochs": 1, "lr": .001, "scheduler": "plateau", "patience": 2},
+                  "training": {"num_epochs": 1, "lr": .0005, "optimizer": "adamw",
+                               "scheduler": "cosine", "patience": 2},
                   "tracking": {"experiment_name": "synthetic_contract_check"}}
         with tempfile.TemporaryDirectory() as temporary:
             result = train_run(config, rows, temporary)
@@ -100,6 +102,7 @@ class PipelineTests(unittest.TestCase):
     def test_checkpoint_reload_and_gradcam(self):
         torch.set_num_threads(2)
         for settings in ({"model_type": "scratch", "num_classes": 2},
+                         {"model_type": "scratch", "num_classes": 2, "residual": True},
                          {"model_type": "transfer", "model_name": "resnet18", "num_classes": 2,
                           "pretrained": False, "freeze_backbone": True}):
             model = get_model(settings).eval()

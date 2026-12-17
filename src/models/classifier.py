@@ -32,7 +32,7 @@ class BirdClassifier(nn.Module):
             nn.Dropout(dropout),
             nn.Linear(512, 256),
             nn.ReLU(inplace=True),
-            nn.Dropout(0.3),
+            nn.Dropout(min(dropout, 0.3)),
             nn.Linear(256, num_classes),
         )
 
@@ -215,7 +215,7 @@ def get_model(config: dict[str, Any]) -> nn.Module:
     num_classes: int = config.get("num_classes", 200)
 
     if model_type == "scratch":
-        encoder = CNNEncoder()
+        encoder = CNNEncoder(residual=config.get("residual", False))
         return BirdClassifier(encoder=encoder, num_classes=num_classes, dropout=config.get("dropout", 0.5))
 
     if model_type == "transfer":

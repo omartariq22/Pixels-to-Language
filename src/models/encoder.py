@@ -4,19 +4,41 @@ import torch
 import torch.nn as nn
 
 
+class ResidualBlock(nn.Module):
+    """Halve resolution on both paths, then combine their features."""
+
+    def __init__(self, inputs, outputs):
+        super().__init__()
+        self.main = nn.Sequential(
+            nn.Conv2d(inputs, outputs, 3, stride=2, padding=1, bias=False),
+            nn.BatchNorm2d(outputs),
+            nn.ReLU(),
+            nn.Conv2d(outputs, outputs, 3, padding=1, bias=False),
+            nn.BatchNorm2d(outputs),
+        )
+        self.skip = nn.Sequential(
+            nn.Conv2d(inputs, outputs, 1, stride=2, bias=False),
+            nn.BatchNorm2d(outputs),
+        )
+
+    def forward(self, x):
+        return torch.relu(self.main(x) + self.skip(x))
+
+
 class CNNEncoder(nn.Module):
     """Five-block CNN encoder built from scratch."""
 
     _FEATURE_DIM: int = 512
 
-    def __init__(self) -> None:
+    def __init__(self, residual=False) -> None:
         super().__init__()
 
         channel_sizes = [3, 64, 128, 256, 512, 512]
 
         blocks: list[nn.Module] = []
         for in_ch, out_ch in zip(channel_sizes[:-1], channel_sizes[1:]):
-            blocks.append(self._make_block(in_ch, out_ch))
+            block = ResidualBlock if residual else self._make_block
+            blocks.append(block(in_ch, out_ch))
 
         self.features = nn.Sequential(*blocks)
 

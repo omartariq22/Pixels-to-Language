@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import mlflow
 import torch
 import torch.nn as nn
-from torch.optim import Adam, SGD
+from torch.optim import Adam, AdamW, SGD
 from torch.optim.lr_scheduler import CosineAnnealingLR, ReduceLROnPlateau, StepLR
 from torch.utils.data import DataLoader
 
@@ -73,15 +73,16 @@ class Trainer:
                 momentum=momentum,
                 weight_decay=weight_decay,
             )
-        elif optimizer_name == "adam":
-            return Adam(
+        elif optimizer_name in ("adam", "adamw"):
+            optimizer = AdamW if optimizer_name == "adamw" else Adam
+            return optimizer(
                 self.model.parameters(),
                 lr=lr,
                 weight_decay=weight_decay,
             )
         else:
             raise ValueError(
-                f"Unsupported optimizer '{optimizer_name}'. Choose 'adam' or 'sgd'."
+                f"Unsupported optimizer '{optimizer_name}'. Choose 'adam', 'adamw' or 'sgd'."
             )
 
     def _build_scheduler(self) -> Optional[Any]:

@@ -73,9 +73,9 @@ Run EDA before standalone training to create the duplicate-removal manifest:
 .venv/Scripts/python -m src.cli predict --checkpoint outputs/milestone1/transfer/best_model.pt --image path/to/bird.jpg
 ```
 
-Previous models and results are archived in
-`../milestone1-archive-20261216-204807/outputs/`. Restore that folder to `outputs/`
-to use the checkpoint paths above, or train new models.
+To reproduce the residual scratch run, use the training command above with
+`--output-dir outputs/scratch100`. Evaluate `outputs/scratch100/best_model.pt`
+with the evaluation command and `--output-dir outputs/scratch100/evaluation`.
 
 ## Results
 
@@ -89,8 +89,16 @@ aspect-preserving resizing, mild training augmentation and ImageNet normalizatio
 | Scratch CNN | 2.01% | 1.93% | 0.44% |
 | Pretrained ResNet-18 | 46.44% | 44.10% | 43.05% |
 | Tuned scratch CNN | 2.43% | 2.47% | 0.85% |
+| Residual scratch CNN (epoch 85 of 100) | 30.09% | 31.33% | 30.82% |
 
-Each main model trained for five epochs at 128px resolution. ResNet-18 was selected
+The residual CNN trained from random weights at 224 x 224 using AdamW, an
+initial learning rate of 0.0005, cosine decay and 20% dropout. Each of its
+five blocks uses two 3 x 3 convolutions and a projected skip connection.
+Validation accuracy peaked at epoch 85. The official test metrics use that
+checkpoint. The new search budget is 10 epochs per trial, but this run
+used fixed settings without a new search.
+
+The first three models trained for five epochs at 128px resolution. ResNet-18 was selected
 using validation accuracy. The scratch losses were still falling after five epochs.
 Each search method ran two one-epoch trials, so tuning conclusions are limited.
 
@@ -98,7 +106,5 @@ Each search method ran two one-epoch trials, so tuning conclusions are limited.
 contains run settings; `tests/` checks data splits, encoders, checkpoints and Grad-CAM.
 Run checks with `.venv/Scripts/python -m unittest discover -s tests -v`.
 
-Previous results, checkpoints and tracking records are preserved in
-`../milestone1-archive-20261216-204807/` under `outputs/` and `mlruns/`.
-The old `submission/` packages have been removed for a fresh start.
-New runs recreate their output folders.
+The local `outputs/scratch100/` folder contains the best model, exported
+encoder, training curves and evaluation results. These files are excluded from Git.

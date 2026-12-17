@@ -2,6 +2,8 @@
 seed: 42
 model:
   model_type: scratch
+  residual: true
+  dropout: 0.2
   num_classes: 200
 data:
   img_size: 224
@@ -9,16 +11,16 @@ data:
   val_split: 0.2
   num_workers: 2
 training:
-  num_epochs: 5
-  lr: 0.001
-  optimizer: adam
+  num_epochs: 100
+  lr: 0.0005
+  optimizer: adamw
   weight_decay: 0.0001
   scheduler: cosine
-  patience: 5
+  patience: 15
 tracking:
   experiment_name: milestone1
 tuning:
-  tuning_epochs: 1
+  tuning_epochs: 10
   grid:
     lr: [0.0005, 0.001]
     batch_size: [32]
