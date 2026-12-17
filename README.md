@@ -30,6 +30,35 @@ Search, Random Search, test evaluation and report generation. Completed stages
 are reused; use a new `--output-dir` when changing settings. Downloads and
 pretrained weights are cached. CPU is supported but training will be slower.
 
+## Preparing data for all three tasks
+
+Both configs now use 224 x 224 images. To inspect a batch in the Python
+console from the repository root, use the following example.
+
+```python
+import yaml
+from src.data.dataset import load_splits
+from src.data.tasks import make_task_loaders
+
+with open("configs/milestone1.yaml") as file:
+    config = yaml.safe_load(file)
+config["data"]["num_workers"] = 0  # For an interactive Windows session
+train, test = load_splits("data")
+loaders, species, vocabulary = make_task_loaders(train, test, config)
+for task, splits in loaders.items():
+    images, targets = next(iter(splits["train"]))
+    print(task, images.shape, targets.shape)
+```
+
+Use `train`, `val` or `test` to select the same image groups across tasks.
+Classification pairs normalized RGB images with species IDs. Colorization
+pairs three identical grayscale channels with the matching RGB crop, both
+in the range [0, 1]. Captioning pairs normalized RGB images with word IDs.
+It samples one caption per training image and uses the first caption for
+validation and test batches. All original captions remain available.
+Only training captions contribute to the vocabulary. Each sequence has
+start and end markers, and shorter sequences use padding to fit the batch.
+
 ## CLI
 
 Run EDA before standalone training to create the duplicate-removal manifest:
@@ -44,8 +73,9 @@ Run EDA before standalone training to create the duplicate-removal manifest:
 .venv/Scripts/python -m src.cli predict --checkpoint outputs/milestone1/transfer/best_model.pt --image path/to/bird.jpg
 ```
 
-To use the saved models, extract `submission/Models_for_Drive.zip` into the project
-root. This restores the checkpoint paths above.
+Previous models and results are archived in
+`../milestone1-archive-20261216-204807/outputs/`. Restore that folder to `outputs/`
+to use the checkpoint paths above, or train new models.
 
 ## Results
 
@@ -68,12 +98,7 @@ Each search method ran two one-epoch trials, so tuning conclusions are limited.
 contains run settings; `tests/` checks data splits, encoders, checkpoints and Grad-CAM.
 Run checks with `.venv/Scripts/python -m unittest discover -s tests -v`.
 
-Full results and tracking exports are in `outputs/milestone1/`. To view MLflow,
-run `.venv/Scripts/mlflow ui --backend-store-uri sqlite:///outputs/mlflow.db`.
-
-## Submission files
-
-`submission/` contains `Team27.zip`, the report, the finished demo, the model-upload
-bundle and `Links.txt`. The archive excludes the dataset, environment, caches and
-model weights. Upload the model bundle to Google Drive and add its shared URL to
-`Links.txt`; the GitHub link must also point to the committed implementation.
+Previous results, checkpoints and tracking records are preserved in
+`../milestone1-archive-20261216-204807/` under `outputs/` and `mlruns/`.
+The old `submission/` packages have been removed for a fresh start.
+New runs recreate their output folders.

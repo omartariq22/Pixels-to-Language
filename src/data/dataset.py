@@ -137,8 +137,8 @@ def load_splits(data_dir, clean=True):
     return train, test
 
 
-def make_loaders(raw, config, output_dir=None):
-    """One stratified split, distinct transforms, module-level Windows-safe datasets."""
+def split_training_data(raw, config, output_dir=None):
+    """Use the same species mapping and image split for every task."""
     data = config["data"]
     seed = config.get("seed", 42)
     labels = sorted(set(raw["label"]))
@@ -152,6 +152,14 @@ def make_loaders(raw, config, output_dir=None):
             "val_files": [file_names[i] for i in val_ids],
             "label_to_idx": mapping,
         })
+    return train_ids, val_ids, mapping
+
+
+def make_loaders(raw, config, output_dir=None):
+    """Classification loaders for the existing training workflow."""
+    data = config["data"]
+    seed = config.get("seed", 42)
+    train_ids, val_ids, mapping = split_training_data(raw, config, output_dir)
     size = data.get("img_size", 224)
     train = Subset(CUBDataset(raw, get_train_transforms(size), label_to_idx=mapping), train_ids)
     val = Subset(CUBDataset(raw, get_val_transforms(size), mode="val", label_to_idx=mapping), val_ids)

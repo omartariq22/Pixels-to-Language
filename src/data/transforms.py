@@ -1,4 +1,4 @@
-"""Transform pipelines for CUB-200-2011 bird image classification."""
+"""Image preparation for CUB classification, captioning and colorization."""
 
 from torchvision import transforms
 
@@ -38,3 +38,9 @@ def get_val_transforms(img_size: int = 224) -> transforms.Compose:
 def get_test_transforms(img_size: int = 224) -> transforms.Compose:
     """Return test-time transform pipeline (identical to validation)."""
     return get_val_transforms(img_size)
+
+
+def get_color_transforms(img_size, training):
+    """Keep RGB targets in [0, 1] with no color jitter or normalization."""
+    crop = transforms.RandomCrop(img_size) if training else transforms.CenterCrop(img_size)
+    return transforms.Compose([transforms.Resize(img_size + 32), crop, transforms.ToTensor()])

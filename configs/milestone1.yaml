@@ -4,7 +4,7 @@ model:
   model_type: scratch
   num_classes: 200
 data:
-  img_size: 128
+  img_size: 224
   batch_size: 32
   val_split: 0.2
   num_workers: 2

@@ -13,6 +13,27 @@ from src.visualization.gradcam import GradCAM
 
 
 class PipelineTests(unittest.TestCase):
+    def test_task_splits_and_caption_vocabulary(self):
+        from datasets import Dataset
+        from src.data.tasks import make_task_loaders
+        labels = ["bird"] * 5
+        _, held_out = _stratified_split_indices(labels, .2)
+        captions = ["blue bird"] * 5
+        captions[held_out[0]] = "unseen bird"
+        rows = Dataset.from_dict({"label": labels, "description": captions,
+                                  "image": [Image.new("RGB", (64, 64), "blue")] * 5})
+        test = rows.select([0, 1]).remove_columns("description").add_column(
+            "description", ["yellow bird", "bird"])
+        loaders, _, vocab = make_task_loaders(rows, test, {"data": {"img_size": 32}})
+        for splits in loaders.values():
+            self.assertEqual(splits["val"].dataset.indices, held_out)
+            self.assertFalse(set(splits["train"].dataset.indices) & set(held_out))
+        self.assertNotIn("unseen", vocab)
+        self.assertNotIn("yellow", vocab)
+        _, tokens = next(iter(loaders["captioning"]["test"]))
+        self.assertEqual(tokens[0, 1].item(), vocab["<unk>"])
+        self.assertEqual(tokens[1, -1].item(), vocab["<pad>"])
+
     def test_cleaning_manifest_only_filters_training(self):
         import json
         from datasets import Dataset
