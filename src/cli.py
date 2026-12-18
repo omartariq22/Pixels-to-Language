@@ -75,7 +75,7 @@ def main():
         tasks = ["classification"]
         if command in ("train", "predict", "evaluate"):
             tasks.append("caption")
-        if command == "train":
+        if command in ("train", "predict"):
             tasks.append("colorization")
         p.add_argument("--task", choices=tasks, default="classification")
         p.add_argument("--data-dir", default="data")
@@ -97,6 +97,8 @@ def main():
         args.output_dir = "outputs/captioning" if args.task == "caption" else f"outputs/{args.command}"
         if args.task == "caption" and args.command == "evaluate":
             args.output_dir += "/evaluation"
+        if args.task == "colorization" and args.command == "predict":
+            args.output_dir = "outputs/colorization/predictions"
     if args.task == "caption":
         if args.command == "evaluate":
             from src.evaluation.captioning import evaluate_captioning
@@ -118,6 +120,15 @@ def main():
         train_captioning(config_from(args.config), args.data_dir, args.output_dir)
         return
     if args.task == "colorization":
+        if args.command == "predict":
+            from src.evaluation.colorization import predict_colorization
+            checkpoint = args.checkpoint or "outputs/colorization/finetune/best_model.pt"
+            try:
+                path = predict_colorization(args.image, checkpoint, args.output_dir)
+            except (OSError, ValueError, KeyError, RuntimeError) as error:
+                parser.error(str(error))
+            print(f"Saved {path.resolve()}")
+            return
         from src.training.colorization import train_colorization
         train_colorization(config_from(args.config), args.data_dir, args.output_dir)
         return
