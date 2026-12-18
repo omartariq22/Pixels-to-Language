@@ -10,3 +10,6 @@ mlflow>=2.7.0
 reportlab>=4.0
 tqdm>=4.65.0
 pandas>=2.0.0
+# The official ECCV16 and SIGGRAPH17 package imports both.
+scikit-image>=0.22
+ipython>=8

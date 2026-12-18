@@ -35,8 +35,7 @@ def compare(models, loader, device):
             for name, values in totals.items()}
 
 
-def evaluate_colorization(data_dir, root):
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+def load_test_models_and_loader(data_dir, root, device):
     models, epochs = {}, {"grayscale": None}
     for name in ("decoder", "finetune"):
         saved = torch.load(root / name / "best_model.pt", map_location="cpu", weights_only=True)
@@ -45,6 +44,12 @@ def evaluate_colorization(data_dir, root):
         models[name] = model.eval().to(device, memory_format=torch.channels_last)
         epochs[name] = saved["epoch"]
     loader = make_task_loaders(*load_splits(data_dir), saved["config"])[0]["colorization"]["test"]
+    return models, epochs, loader
+
+
+def evaluate_colorization(data_dir, root):
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    models, epochs, loader = load_test_models_and_loader(data_dir, root, device)
     print(f"Evaluating {len(loader.dataset)} test images on {device}", flush=True)
     results = compare(models, loader, device)
     output = root / "evaluation" / "comparison.csv"
