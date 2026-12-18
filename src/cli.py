@@ -73,7 +73,7 @@ def main():
     for command in ("train", "tune", "eda", "evaluate", "gradcam", "predict"):
         p = sub.add_parser(command)
         tasks = ["classification"]
-        if command in ("train", "predict"):
+        if command in ("train", "predict", "evaluate"):
             tasks.append("caption")
         if command == "train":
             tasks.append("colorization")
@@ -83,7 +83,7 @@ def main():
         if command in ("train", "tune"):
             p.add_argument("--config", required=True)
         if command in ("evaluate", "gradcam", "predict"):
-            p.add_argument("--checkpoint", required=command != "predict")
+            p.add_argument("--checkpoint", required=command == "gradcam")
         if command == "tune":
             p.add_argument("--method", choices=["grid", "random", "both"], default="both")
         if command == "predict":
@@ -95,7 +95,14 @@ def main():
     args = parser.parse_args()
     if args.output_dir is None:
         args.output_dir = "outputs/captioning" if args.task == "caption" else f"outputs/{args.command}"
+        if args.task == "caption" and args.command == "evaluate":
+            args.output_dir += "/evaluation"
     if args.task == "caption":
+        if args.command == "evaluate":
+            from src.evaluation.captioning import evaluate_captioning
+            evaluate_captioning(args.checkpoint or "outputs/captioning/best_model.pt",
+                                args.data_dir, Path(args.output_dir))
+            return
         if args.command == "predict":
             from src.generate_captions import predict_caption
             from src.utils import save_json
@@ -114,8 +121,8 @@ def main():
         from src.training.colorization import train_colorization
         train_colorization(config_from(args.config), args.data_dir, args.output_dir)
         return
-    if args.command == "predict" and not args.checkpoint:
-        parser.error("--checkpoint is required for classification predictions")
+    if args.command in ("predict", "evaluate") and not args.checkpoint:
+        parser.error("--checkpoint is required for classification predictions and evaluation")
     from src.training.workflow import load_splits, train_run, save_json, seed_everything
     seed_everything(42)
     if args.command in ("train", "tune"):

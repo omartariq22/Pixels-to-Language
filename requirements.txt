@@ -13,3 +13,5 @@ pandas>=2.0.0
 # The official ECCV16 and SIGGRAPH17 package imports both.
 scikit-image>=0.22
 ipython>=8
+# Caption evaluation uses the bundled METEOR scorer with Java on PATH.
+pycocoevalcap==1.2
