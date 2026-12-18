@@ -1,4 +1,4 @@
-"""Reproducible classification experiments shared by CLI and milestone runner."""
+"""Reproducible classification experiments for training and tuning."""
 from __future__ import annotations
 
 import copy
@@ -28,7 +28,7 @@ def seed_everything(seed):
     torch.backends.cudnn.deterministic = True
 
 
-def train_run(config, raw, output_dir):
+def train_run(config, raw, output_dir, *, export_encoder=True):
     config = copy.deepcopy(config)
     seed_everything(config.get("seed", 42))
     out = Path(output_dir)
@@ -62,11 +62,12 @@ def train_run(config, raw, output_dir):
                           idx_to_label={v: k for k, v in mapping.items()},
                           val_acc=trainer.best_val_accuracy)
         torch.save(checkpoint, out / "best_model.pt")
-        model.load_state_dict(checkpoint["model_state_dict"])
-        encoder = model.get_encoder()
-        torch.save({"state_dict": encoder.state_dict(), "model_config": config["model"],
-                    "img_size": config["data"]["img_size"], "feature_dim": encoder.get_feature_dim()},
-                   out / "encoder.pt")
+        if export_encoder:
+            model.load_state_dict(checkpoint["model_state_dict"])
+            encoder = model.get_encoder()
+            torch.save({"state_dict": encoder.state_dict(), "model_config": config["model"],
+                        "img_size": config["data"]["img_size"], "feature_dim": encoder.get_feature_dim()},
+                       out / "encoder.pt")
         history = trainer.history
         history["train_acc"] = history["train_accuracy"]
         history["val_acc"] = history["val_accuracy"]

@@ -70,7 +70,7 @@ def main():
                 raise ValueError("Existing results differ. Use a new --output-dir.")
             result = read(run / "run_summary.json")
         else:
-            result = train_run(config, raw, run)
+            result = train_run(config, raw, run, export_encoder=False)
         prior = read(baseline / "run_summary.json")["best_val_accuracy"]
         score = result["best_val_accuracy"]
         winner = run if score > prior else baseline
@@ -79,8 +79,12 @@ def main():
         save_json(out / "selection.json", selected)
 
     save_json(out / "search_comparison.json", comparisons)
+    from src.visualization.plots import plot_model_comparison
+    scores = {}
     for name, choice in selected.items():
-        evaluate(choice["checkpoint"], "data", out / name / "selected_evaluation")
+        metrics = evaluate(choice["checkpoint"], "data", out / name / "selected_evaluation")
+        scores[name] = {k: metrics[k] for k in ("accuracy", "precision", "recall", "f1")}
+    plot_model_comparison(scores, str(out / "model_comparison.png"))
 
 
 if __name__ == "__main__":

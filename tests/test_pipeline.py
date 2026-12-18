@@ -1,6 +1,8 @@
 """Contract checks for split leakage, batching, checkpoints, and Grad-CAM."""
 import unittest
 import tempfile
+from contextlib import chdir
+from unittest.mock import patch
 from pathlib import Path
 import torch
 from PIL import Image
@@ -71,6 +73,7 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(len(original_train), 2)
 
     def test_training_tracking_and_checkpoint_integration(self):
+        import mlflow
         from datasets import Dataset
         from src.training.workflow import train_run, load_checkpoint
         rows = Dataset.from_dict({"image": [Image.new("RGB", (64, 64), (i * 15, 80, 100)) for i in range(12)],
@@ -83,7 +86,10 @@ class PipelineTests(unittest.TestCase):
                   "training": {"num_epochs": 1, "lr": .0005, "optimizer": "adamw",
                                "scheduler": "cosine", "patience": 2},
                   "tracking": {"experiment_name": "synthetic_contract_check"}}
-        with tempfile.TemporaryDirectory() as temporary:
+        # Keep synthetic runs and their MLflow database out of the project outputs.
+        self.addCleanup(mlflow.set_tracking_uri, mlflow.get_tracking_uri())
+        mlflow.set_tracking_uri("sqlite:///:memory:")
+        with tempfile.TemporaryDirectory() as temporary, chdir(temporary), patch.object(mlflow, "set_tracking_uri"):
             result = train_run(config, rows, temporary)
             self.assertGreaterEqual(result["best_val_accuracy"], 0)
             self.assertTrue((Path(temporary) / "encoder.pt").exists())
