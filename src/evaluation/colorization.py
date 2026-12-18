@@ -5,22 +5,27 @@ from pathlib import Path
 
 import torch
 from PIL import Image, ImageOps
-from torchvision.transforms.functional import rgb_to_grayscale, to_pil_image
+from torchvision.transforms.functional import rgb_to_grayscale, to_pil_image, to_tensor
 
 from src.data.dataset import load_splits
 from src.data.tasks import make_task_loaders
-from src.data.transforms import get_color_transforms
 from src.models.colorization import ColorizationModel
 from src.training.colorization_loss import ColorizationLoss
 
 
 @torch.inference_mode()
 def predict_colorization(image_path, checkpoint, output_dir):
-    """Colorize the same 224-pixel center crop used during evaluation."""
+    """Fit the full photo into the model input and restore its original framing."""
     with Image.open(image_path) as image:
         rgb = ImageOps.exif_transpose(image).convert("RGB")
-        pixels = get_color_transforms(224, training=False)(rgb)
+    scale = 224 / max(rgb.size)
+    width, height = (max(1, round(side * scale)) for side in rgb.size)
+    pixels = to_tensor(rgb.resize((width, height), Image.Resampling.LANCZOS))
     gray = rgb_to_grayscale(pixels, num_output_channels=3).unsqueeze(0)
+    left, top = (224 - width) // 2, (224 - height) // 2
+    # Extend edge pixels rather than introducing black bars around the bird.
+    padding = (left, 224 - width - left, top, 224 - height - top)
+    gray = torch.nn.functional.pad(gray, padding, mode="replicate")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
     model = ColorizationModel()
@@ -28,7 +33,8 @@ def predict_colorization(image_path, checkpoint, output_dir):
     prediction = model.to(device).eval()(gray.to(device))[0].cpu()
     path = Path(output_dir) / f"{Path(image_path).stem}_colorized.png"
     path.parent.mkdir(parents=True, exist_ok=True)
-    to_pil_image(prediction).save(path)
+    unpadded = prediction[:, top:top + height, left:left + width]
+    to_pil_image(unpadded).resize(rgb.size, Image.Resampling.LANCZOS).save(path)
     return path
 
 
