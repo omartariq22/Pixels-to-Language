@@ -79,6 +79,26 @@ with the evaluation command and `--output-dir outputs/scratch100/evaluation`.
 
 ## Results
 
+### Official test comparison
+
+Both checkpoints used the same 5,794 images, species IDs, 224 x 224 center
+crops and ImageNet normalization. Precision, recall and F1 give equal weight
+to each of the 200 species.
+
+| Model | Best epoch | Validation | Correct | Test accuracy | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Scratch CNN with MixUp and CutMix | 75 | 30.68% | 1,746 | 30.13% | 30.53% | 30.50% | 29.35% |
+| Fine-tuned ResNet-18 | 19 | 74.02% | 4,178 | 72.11% | 73.67% | 72.31% | 72.15% |
+
+To regenerate the metrics, predictions and confusion plots from the local checkpoints, run
+
+```powershell
+.venv/Scripts/python -m src.cli evaluate --checkpoint outputs/mix001/best_model.pt --output-dir outputs/mix001/evaluation
+.venv/Scripts/python -m src.cli evaluate --checkpoint outputs/resnet18_50/best_model.pt --output-dir outputs/resnet18_50/evaluation
+```
+
+### Earlier experiments
+
 All 200 species are included. One duplicate training image was removed before
 splitting: 4,800 training, 1,193 validation and 5,794 official test images (seed 42).
 Captions are split on newlines and whitespace is cleaned. Images use RGB conversion,
@@ -96,7 +116,8 @@ aspect-preserving resizing, mild training augmentation and ImageNet normalizatio
 Run `.venv/Scripts/python -m src.cli train --config configs/scratch_mix.yaml --output-dir outputs/mix001`.
 For the second run, change only `training.weight_decay` to 0.01 in a config copy
 and use `outputs/mix01`. Both runs used the same 1,193 validation images as
-the residual baseline and stopped after 90 epochs. The test set was reserved.
+the residual baseline and stopped after 90 epochs. Only the higher-scoring
+regularization run was selected for the official comparison above.
 
 | AdamW weight decay | Best validation accuracy | Best epoch |
 |---|---:|---:|

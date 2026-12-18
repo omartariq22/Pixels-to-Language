@@ -20,22 +20,13 @@ training:
 tracking:
   experiment_name: milestone1
 tuning:
-  tuning_epochs: 1
+  tuning_epochs: 10
   grid:
-    lr:
-    - 0.0005
-    - 0.001
-    batch_size:
-    - 32
-    weight_decay:
-    - 0.0001
+    lr: [0.0001, 0.0003]
+    weight_decay: [0.0001, 0.001]
+    batch_size: [32]
   random:
-    lr:
-    - 0.0005
-    - 0.001
-    batch_size:
-    - 32
-    weight_decay:
-    - 0.0001
-    - 0.0001
-    n_iter: 2
+    lr: [0.0001, 0.0003]
+    weight_decay: [0.0001, 0.001]
+    batch_size: [32]
+    n_iter: 4
