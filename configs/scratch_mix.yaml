@@ -1,0 +1,25 @@
+seed: 42
+model:
+  model_type: scratch
+  residual: true
+  dropout: 0.2
+  num_classes: 200
+data:
+  img_size: 224
+  batch_size: 32
+  val_split: 0.2
+  num_workers: 2
+  gentle_crop: true
+training:
+  num_epochs: 100
+  lr: 0.0005
+  optimizer: adamw
+  weight_decay: 0.001
+  scheduler: cosine
+  patience: 15
+  label_smoothing: 0.1
+  mix_probability: 0.5
+  mixup_alpha: 0.2
+  cutmix_alpha: 1.0
+tracking:
+  experiment_name: scratch_mix

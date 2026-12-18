@@ -49,7 +49,8 @@ def make_task_loaders(raw_train, test, config):
         # Preserve the colors described by the human captions.
         rgb = get_val_transforms(size)
         tasks = {
-            "classification": (get_train_transforms(size) if training else rgb, classification_batch),
+            "classification": (get_train_transforms(size, data.get("gentle_crop", False))
+                               if training else rgb, classification_batch),
             "colorization": (get_color_transforms(size, training), colorization_batch),
             "captioning": (rgb, partial(caption_batch, vocabulary=vocabulary, training=training)),
         }

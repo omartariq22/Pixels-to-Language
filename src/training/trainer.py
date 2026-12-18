@@ -11,6 +11,7 @@ import torch.nn as nn
 from torch.optim import Adam, AdamW, SGD
 from torch.optim.lr_scheduler import CosineAnnealingLR, ReduceLROnPlateau, StepLR
 from torch.utils.data import DataLoader
+from torchvision.transforms import v2
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,13 @@ class Trainer:
 
         # Loss function
         self.criterion = nn.CrossEntropyLoss()
+        self.train_criterion = nn.CrossEntropyLoss(label_smoothing=config.get("label_smoothing", 0.0))
+        self.mix = None
+        if config.get("mix_probability", 0):
+            self.mix = v2.RandomApply([v2.RandomChoice([
+                v2.MixUp(alpha=config["mixup_alpha"], num_classes=config["num_classes"]),
+                v2.CutMix(alpha=config["cutmix_alpha"], num_classes=config["num_classes"]),
+            ])], p=config["mix_probability"])
 
         # Optimizer
         self.optimizer = self._build_optimizer()
@@ -218,9 +226,11 @@ class Trainer:
             labels = labels.to(self.device)
 
             self.optimizer.zero_grad()
+            if self.mix is not None:
+                images, labels = self.mix(images, labels)
             with torch.autocast(device_type="cuda", enabled=str(self.device).startswith("cuda")):
                 outputs = self.model(images)
-                loss = self.criterion(outputs, labels)
+                loss = self.train_criterion(outputs, labels)
             self.scaler.scale(loss).backward()
             self.scaler.step(self.optimizer)
             self.scaler.update()
@@ -228,7 +238,11 @@ class Trainer:
             running_loss += loss.item() * images.size(0)
             _, predicted = outputs.max(dim=1)
             total += labels.size(0)
-            correct += predicted.eq(labels).sum().item()
+            # Give fractional credit for the predicted class on mixed examples.
+            if labels.ndim == 2:
+                correct += labels.gather(1, predicted[:, None]).sum().item()
+            else:
+                correct += predicted.eq(labels).sum().item()
             if (batch_idx + 1) % 50 == 0:
                 logger.info("Training batch %d/%d, loss %.4f, accuracy %.4f", batch_idx + 1,
                             len(self.train_loader), running_loss / total, correct / total)

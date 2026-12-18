@@ -7,11 +7,14 @@ IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
 
 
-def get_train_transforms(img_size: int = 224) -> transforms.Compose:
+def get_train_transforms(img_size: int = 224, gentle_crop=False) -> transforms.Compose:
     """Return training-time augmentation pipeline."""
     return transforms.Compose([
         transforms.Resize(img_size + 32),
-        transforms.RandomResizedCrop(img_size, scale=(0.8, 1.0)),
+        transforms.RandomResizedCrop(
+            img_size, scale=(0.9 if gentle_crop else 0.8, 1.0),
+            ratio=(0.6, 5 / 3) if gentle_crop else (0.75, 4 / 3),
+        ),
         transforms.RandomHorizontalFlip(p=0.5),
         transforms.RandomRotation(15),
         transforms.ColorJitter(

@@ -91,6 +91,27 @@ aspect-preserving resizing, mild training augmentation and ImageNet normalizatio
 | Tuned scratch CNN | 2.43% | 2.47% | 0.85% |
 | Residual scratch CNN (epoch 85 of 100) | 30.09% | 31.33% | 30.82% |
 
+### Regularization experiment
+
+Run `.venv/Scripts/python -m src.cli train --config configs/scratch_mix.yaml --output-dir outputs/mix001`.
+For the second run, change only `training.weight_decay` to 0.01 in a config copy
+and use `outputs/mix01`. Both runs used the same 1,193 validation images as
+the residual baseline and stopped after 90 epochs. The test set was reserved.
+
+| AdamW weight decay | Best validation accuracy | Best epoch |
+|---|---:|---:|
+| 0.001 | 30.68% | 75 |
+| 0.01 | 30.01% | 75 |
+
+Both used 0.1 label smoothing and gentler training crops. Each training batch
+had a 25% chance of MixUp (alpha 0.2), 25% chance of CutMix (alpha 1.0)
+and 50% chance of neither. Mixed training examples get fractional accuracy
+credit. Validation uses original labels. The best run classified seven more
+validation images correctly than the baseline. These single-seed runs cannot
+separate the effects of the individual augmentations.
+
+### Baseline settings
+
 The residual CNN trained from random weights at 224 x 224 using AdamW, an
 initial learning rate of 0.0005, cosine decay and 20% dropout. Each of its
 five blocks uses two 3 x 3 convolutions and a projected skip connection.

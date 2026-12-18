@@ -32,9 +32,10 @@ def main():
     save_cleaning_manifest(audit, args.data_dir, out)
     train, test = load_splits(args.data_dir)
     configs = {"scratch": config}
-    transfer = copy.deepcopy(config)
-    transfer["model"].update(model_type="transfer", model_name="resnet18", freeze_backbone=False)
-    transfer["training"]["lr"] = 0.0001
+    transfer = config_from(Path(__file__).parent / "configs" / "cls_transfer.yaml")
+    # Keep the common image and split settings, but use the transfer training budget.
+    transfer["seed"] = config.get("seed", 42)
+    transfer["data"] = copy.deepcopy(config["data"])
     configs["transfer"] = transfer
     for name, settings in configs.items():
         if not (out / name / "run_summary.json").exists():

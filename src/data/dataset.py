@@ -161,7 +161,8 @@ def make_loaders(raw, config, output_dir=None):
     seed = config.get("seed", 42)
     train_ids, val_ids, mapping = split_training_data(raw, config, output_dir)
     size = data.get("img_size", 224)
-    train = Subset(CUBDataset(raw, get_train_transforms(size), label_to_idx=mapping), train_ids)
+    train_transform = get_train_transforms(size, data.get("gentle_crop", False))
+    train = Subset(CUBDataset(raw, train_transform, label_to_idx=mapping), train_ids)
     val = Subset(CUBDataset(raw, get_val_transforms(size), mode="val", label_to_idx=mapping), val_ids)
     kwargs = dict(batch_size=data.get("batch_size", 32), num_workers=data.get("num_workers", 0),
                   collate_fn=_collate_fn, pin_memory=torch.cuda.is_available(),

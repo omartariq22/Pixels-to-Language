@@ -13,6 +13,26 @@ from src.visualization.gradcam import GradCAM
 
 
 class PipelineTests(unittest.TestCase):
+    def test_mixing_preserves_class_weights_and_validation_labels(self):
+        from src.training.trainer import Trainer
+        torch.manual_seed(42)
+        images = torch.eye(4)[:, :, None, None].expand(4, 4, 16, 16).clone()
+        labels = torch.arange(4)
+        model = torch.nn.Sequential(torch.nn.AdaptiveAvgPool2d(1), torch.nn.Flatten(),
+                                    torch.nn.Linear(4, 4))
+        config = {"num_classes": 4, "mix_probability": 1.0, "mixup_alpha": .2,
+                  "cutmix_alpha": 1., "label_smoothing": .1}
+        batch = [(images, labels)]
+        trainer = Trainer(model, batch, batch, config, device="cpu")
+        for _ in range(16):
+            mixed, targets = trainer.mix(images, labels)
+            torch.testing.assert_close(mixed.mean(dim=(2, 3)), targets)
+        trainer._train_epoch()
+        loss, acc = trainer._validate()
+        logits = model(images)
+        self.assertAlmostEqual(loss, torch.nn.functional.cross_entropy(logits, labels).item())
+        self.assertEqual(acc, (logits.argmax(1) == labels).float().mean().item())
+
     def test_task_splits_and_caption_vocabulary(self):
         from datasets import Dataset
         from src.data.tasks import make_task_loaders

@@ -40,6 +40,7 @@ def train_run(config, raw, output_dir):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = get_model(config["model"])
     params = {**config["training"], "batch_size": config["data"]["batch_size"],
+              "num_classes": len(mapping),
               "t_max": config["training"]["num_epochs"], "checkpoint_path": str(out / "best_model.pt")}
     Path("outputs").mkdir(exist_ok=True)
     mlflow.set_tracking_uri("sqlite:///outputs/mlflow.db")

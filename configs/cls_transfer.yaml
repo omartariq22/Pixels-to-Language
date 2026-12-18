@@ -3,6 +3,7 @@ model:
   model_type: transfer
   num_classes: 200
   model_name: resnet18
+  pretrained: true
   freeze_backbone: false
 data:
   img_size: 224
@@ -10,12 +11,12 @@ data:
   val_split: 0.2
   num_workers: 2
 training:
-  num_epochs: 5
+  num_epochs: 50
   lr: 0.0001
-  optimizer: adam
+  optimizer: adamw
   weight_decay: 0.0001
   scheduler: cosine
-  patience: 5
+  patience: 10
 tracking:
   experiment_name: milestone1
 tuning:
