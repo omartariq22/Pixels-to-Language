@@ -86,8 +86,8 @@ def main():
             p.add_argument("--image", required=True)
     args = parser.parse_args()
     if args.task == "colorization":
-        from src.training.colorization import train_decoder
-        train_decoder(config_from(args.config), args.data_dir, args.output_dir)
+        from src.training.colorization import train_colorization
+        train_colorization(config_from(args.config), args.data_dir, args.output_dir)
         return
     from src.training.workflow import load_splits, train_run, save_json, seed_everything
     seed_everything(42)

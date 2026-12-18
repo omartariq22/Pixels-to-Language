@@ -1,0 +1,68 @@
+"""Compare grayscale and both validation-selected models on the official test split."""
+import argparse
+import csv
+from pathlib import Path
+
+import torch
+
+from src.data.dataset import load_splits
+from src.data.tasks import make_task_loaders
+from src.models.colorization import ColorizationModel
+from src.training.colorization_loss import ColorizationLoss
+
+
+@torch.inference_mode()
+def compare(models, loader, device):
+    criterion = ColorizationLoss().to(device)
+    totals = {name: torch.zeros(3, device=device, dtype=torch.float64)
+              for name in ("grayscale", *models)}
+    count = 0
+    for gray, target in loader:
+        gray = gray.to(device, memory_format=torch.channels_last)
+        target = target.to(device, memory_format=torch.channels_last)
+        count += len(target)
+        for name in totals:
+            prediction = gray if name == "grayscale" else models[name](gray)
+            error = prediction - target
+            # Compute PSNR per image before averaging. RGB values are in [0, 1].
+            mse = error.square().mean(dim=(1, 2, 3))
+            psnr = -10 * mse.log10()
+            totals[name] += torch.stack((error.abs().mean() * len(target), psnr.sum(),
+                                         criterion.ssim(prediction, target) * len(target)))
+    if not count or count != len(loader.dataset):
+        raise ValueError("Expected one complete pass over the test split")
+    return {name: dict(zip(("mae", "psnr_db", "ssim"), (values / count).tolist()))
+            for name, values in totals.items()}
+
+
+def evaluate_colorization(data_dir, root):
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    models, epochs = {}, {"grayscale": None}
+    for name in ("decoder", "finetune"):
+        saved = torch.load(root / name / "best_model.pt", map_location="cpu", weights_only=True)
+        model = ColorizationModel()
+        model.load_state_dict(saved["model_state_dict"])
+        models[name] = model.eval().to(device, memory_format=torch.channels_last)
+        epochs[name] = saved["epoch"]
+    loader = make_task_loaders(*load_splits(data_dir), saved["config"])[0]["colorization"]["test"]
+    print(f"Evaluating {len(loader.dataset)} test images on {device}", flush=True)
+    results = compare(models, loader, device)
+    output = root / "evaluation" / "comparison.csv"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["model", "epoch", "test_images",
+                                                    "mae", "psnr_db", "ssim"])
+        writer.writeheader()
+        for name, metrics in results.items():
+            writer.writerow(dict(model=name, epoch=epochs[name], test_images=len(loader.dataset),
+                                 **metrics))
+            print(name, metrics)
+    print(f"Saved {output}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    parser.add_argument("--root", type=Path, default=Path("outputs/colorization"))
+    args = parser.parse_args()
+    evaluate_colorization(args.data_dir, args.root)

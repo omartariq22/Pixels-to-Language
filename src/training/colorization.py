@@ -1,4 +1,5 @@
-"""Train the RGB decoder against aligned color targets with a frozen encoder."""
+"""Train the RGB decoder or fine-tune it with the final two encoder stages."""
+import json
 import math
 import time
 from pathlib import Path
@@ -55,7 +56,7 @@ def preview(model, samples, device, path, epoch):
     fig.clear()
 
 
-def train_decoder(config, data_dir, output_dir):
+def train_colorization(config, data_dir, output_dir):
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     if (out / "best_model.pt").exists():
@@ -64,14 +65,29 @@ def train_decoder(config, data_dir, output_dir):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     loaders = make_task_loaders(*load_splits(data_dir), config)[0]["colorization"]
     train, val = loaders["train"], loaders["val"]
-    save_json(out / "splits.json", {"train_indices": train.dataset.indices,
-                                   "val_indices": val.dataset.indices})
-    samples = colorization_batch([val.dataset[i * len(val.dataset) // 4] for i in range(4)])
-    model = ColorizationModel().to(device, memory_format=torch.channels_last)
-    criterion = ColorizationLoss().to(device)
+    splits = {"train_indices": train.dataset.indices, "val_indices": val.dataset.indices}
     cfg = config["training"]
-    optimizer = torch.optim.AdamW(model.decoder.parameters(), lr=cfg["lr"],
-                                  weight_decay=cfg["weight_decay"])
+    checkpoint = cfg.get("decoder_checkpoint")
+    model = ColorizationModel(fine_tune=bool(checkpoint))
+    if checkpoint:
+        previous = Path(checkpoint)
+        if json.loads(previous.with_name("splits.json").read_text()) != splits:
+            raise ValueError("Fine-tuning requires the same training and validation images")
+        saved = torch.load(previous, map_location="cpu", weights_only=True)
+        if saved["encoder_sha256"] != SHA256:
+            raise ValueError("Decoder was trained with a different shared encoder")
+        model.load_state_dict(saved["model_state_dict"])
+        print(f"Starting from decoder epoch {saved['epoch']} (val={saved['val_loss']:.6f})")
+        del saved
+    save_json(out / "splits.json", splits)
+    samples = colorization_batch([val.dataset[i * len(val.dataset) // 4] for i in range(4)])
+    model.to(device, memory_format=torch.channels_last)
+    criterion = ColorizationLoss().to(device)
+    groups = [{"params": model.decoder.parameters(), "lr": cfg["lr"]}]
+    if checkpoint:
+        groups.append({"params": [p for p in model.encoder.parameters() if p.requires_grad],
+                       "lr": cfg["encoder_lr"]})
+    optimizer = torch.optim.AdamW(groups, weight_decay=cfg["weight_decay"])
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg["num_epochs"])
     scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
     best, best_epoch = math.inf, 0
@@ -79,7 +95,7 @@ def train_decoder(config, data_dir, output_dir):
     Path("outputs").mkdir(exist_ok=True)
     mlflow.set_tracking_uri("sqlite:///outputs/mlflow.db")
     mlflow.set_experiment("colorization")
-    with mlflow.start_run(run_name="frozen_encoder"):
+    with mlflow.start_run(run_name="finetune_layer3_layer4" if checkpoint else "frozen_encoder"):
         mlflow.log_params({**cfg, **config["data"], "seed": config["seed"], "encoder": SHA256,
                            "optimizer": "AdamW", "scheduler": "cosine", "loss": "0.8 L1 + 0.2 (1-SSIM)"})
         print(f"{device}: {len(train.dataset)} training, {len(val.dataset)} validation images", flush=True)
@@ -88,6 +104,8 @@ def train_decoder(config, data_dir, output_dir):
             train_loss = run_epoch(model, train, criterion, device, optimizer, scaler)
             val_loss = run_epoch(model, val, criterion, device)
             metrics = {"train_loss": train_loss, "val_loss": val_loss, "lr": scheduler.get_last_lr()[0]}
+            if checkpoint:
+                metrics["encoder_lr"] = scheduler.get_last_lr()[1]
             mlflow.log_metrics(metrics, step=epoch)
             history.append({"epoch": epoch, **metrics})
             save_json(out / "training_history.json", history)
@@ -110,7 +128,8 @@ def train_decoder(config, data_dir, output_dir):
         for key, label in [("train_loss", "Training"), ("val_loss", "Validation")]:
             ax.plot(range(1, len(history)+1), [row[key] for row in history], label=label)
         ax.scatter(best_epoch, best, label=f"Best validation at epoch {best_epoch}", color="black")
-        ax.set(xlabel="Epoch", ylabel="Combined loss", title="Colorization decoder")
+        ax.set(xlabel="Epoch", ylabel="Combined loss",
+               title="Colorization fine-tuning" if checkpoint else "Colorization decoder")
         ax.legend()
         fig.savefig(out / "training_curves.png", dpi=150)
         save_json(out / "run_summary.json", {"best_epoch": best_epoch, "best_val_loss": best,

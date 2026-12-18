@@ -52,17 +52,25 @@ class ColorizationDecoder(nn.Module):
 class ColorizationModel(nn.Module):
     """Predict RGB from batches of three-channel grayscale images in [0, 1]."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, fine_tune: bool = False) -> None:
         super().__init__()
         self.encoder = load_shared_encoder(freeze=True)
+        self.fine_tune = fine_tune
+        if fine_tune:
+            self.encoder.backbone.layer3.requires_grad_(True)
+            self.encoder.backbone.layer4.requires_grad_(True)
         self.decoder = ColorizationDecoder()
         self.register_buffer("mean", torch.tensor(IMAGENET_MEAN).view(1, 3, 1, 1))
         self.register_buffer("std", torch.tensor(IMAGENET_STD).view(1, 3, 1, 1))
+        self.train()
 
     def train(self, mode: bool = True):
         super().train(mode)
         # Freezing weights alone would still let BatchNorm update its statistics.
         self.encoder.eval()
+        if mode and self.fine_tune:
+            self.encoder.backbone.layer3.train()
+            self.encoder.backbone.layer4.train()
         return self
 
     def forward(self, gray: torch.Tensor) -> torch.Tensor:
