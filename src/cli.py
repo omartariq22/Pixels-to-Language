@@ -1,4 +1,4 @@
-"""CLI for reproducible Milestone 1 training, inference, and analysis."""
+"""CLI for reproducible training, inference, and analysis."""
 from __future__ import annotations
 import argparse
 import json
@@ -72,23 +72,50 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     for command in ("train", "tune", "eda", "evaluate", "gradcam", "predict"):
         p = sub.add_parser(command)
-        tasks = ["classification", "colorization"] if command == "train" else ["classification"]
+        tasks = ["classification"]
+        if command in ("train", "predict"):
+            tasks.append("caption")
+        if command == "train":
+            tasks.append("colorization")
         p.add_argument("--task", choices=tasks, default="classification")
         p.add_argument("--data-dir", default="data")
-        p.add_argument("--output-dir", default=f"outputs/{command}")
+        p.add_argument("--output-dir")
         if command in ("train", "tune"):
             p.add_argument("--config", required=True)
         if command in ("evaluate", "gradcam", "predict"):
-            p.add_argument("--checkpoint", required=True)
+            p.add_argument("--checkpoint", required=command != "predict")
         if command == "tune":
             p.add_argument("--method", choices=["grid", "random", "both"], default="both")
         if command == "predict":
             p.add_argument("--image", required=True)
+            p.add_argument("--method", choices=["greedy", "beam", "both"], default="both",
+                           help="Caption decoding method (default: both)")
+            p.add_argument("--beam-size", type=int, default=5)
+            p.add_argument("--max-length", type=int, default=30, help="Maximum caption decoding steps")
     args = parser.parse_args()
+    if args.output_dir is None:
+        args.output_dir = "outputs/captioning" if args.task == "caption" else f"outputs/{args.command}"
+    if args.task == "caption":
+        if args.command == "predict":
+            from src.generate_captions import predict_caption
+            from src.utils import save_json
+            checkpoint = args.checkpoint or "outputs/captioning/best_model.pt"
+            try:
+                result = predict_caption(args.image, checkpoint, args.method, args.beam_size, args.max_length)
+            except (ValueError, OSError) as error:
+                parser.error(str(error))
+            save_json(Path(args.output_dir) / "prediction.json", result)
+            print(json.dumps(result, indent=2))
+            return
+        from src.training.captioning import train_captioning
+        train_captioning(config_from(args.config), args.data_dir, args.output_dir)
+        return
     if args.task == "colorization":
         from src.training.colorization import train_colorization
         train_colorization(config_from(args.config), args.data_dir, args.output_dir)
         return
+    if args.command == "predict" and not args.checkpoint:
+        parser.error("--checkpoint is required for classification predictions")
     from src.training.workflow import load_splits, train_run, save_json, seed_everything
     seed_everything(42)
     if args.command in ("train", "tune"):

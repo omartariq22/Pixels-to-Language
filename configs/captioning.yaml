@@ -1,0 +1,16 @@
+seed: 42
+data:
+  img_size: 224
+  batch_size: 32
+  val_split: 0.2
+  num_workers: 2
+model:
+  embedding_dim: 256
+  hidden_dim: 512
+  dropout: 0.5
+training:
+  num_epochs: 50
+  lr: 0.0003
+  weight_decay: 0.01
+  patience: 7
+  gradient_clip: 5.0

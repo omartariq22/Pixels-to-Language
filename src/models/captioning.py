@@ -91,3 +91,15 @@ class CaptionDecoder(nn.Module):
             scores.append(logits)
             attention.append(weights)
         return torch.stack(scores, dim=1), torch.stack(attention, dim=1)
+
+
+class CaptionModel(nn.Module):
+    """Pair the frozen CUB encoder with a trainable caption decoder."""
+
+    def __init__(self, vocabulary, **decoder_options):
+        super().__init__()
+        self.encoder = CaptionEncoder()
+        self.decoder = CaptionDecoder(vocabulary, **decoder_options)
+
+    def forward(self, images, captions):
+        return self.decoder(self.encoder(images), captions)

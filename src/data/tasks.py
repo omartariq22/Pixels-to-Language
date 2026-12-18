@@ -61,7 +61,7 @@ def make_task_loaders(raw_train, test, config):
             loaders[task][split] = DataLoader(
                 dataset, batch_size=data.get("batch_size", 32), shuffle=training,
                 num_workers=data.get("num_workers", 0), collate_fn=collate,
-                persistent_workers=data.get("num_workers", 0) > 0 and task == "colorization",
+                persistent_workers=data.get("num_workers", 0) > 0 and task in ("colorization", "captioning"),
                 generator=torch.Generator().manual_seed(config.get("seed", 42)),
             )
     return loaders, labels, vocabulary
