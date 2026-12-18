@@ -42,7 +42,7 @@ def generate(test, checkpoint):
     return rows
 
 
-def score_predictions(rows, out):
+def score_predictions(rows, out, methods=(("greedy", 1), ("beam", 5))):
     from pycocoevalcap.bleu.bleu import Bleu
     from pycocoevalcap.cider.cider import Cider
     from pycocoevalcap.meteor.meteor import Meteor
@@ -57,7 +57,7 @@ def score_predictions(rows, out):
         raise ValueError("Expected ten nonempty CUB references per image")
     meteor = Meteor()
     results = []
-    for method, width in (("greedy", 1), ("beam", 5)):
+    for method, width in methods:
         predictions = {i: [" ".join(tokenize(r[method]))] for i, r in enumerate(rows)}
         counts = Counter(text[0] for text in predictions.values())
         if "" in counts:

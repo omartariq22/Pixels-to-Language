@@ -1,4 +1,4 @@
-torch>=2.3.0
+torch>=2.6.0
 torchvision>=0.18.0
 datasets>=2.14.0
 matplotlib>=3.7.0
@@ -15,3 +15,4 @@ scikit-image>=0.22
 ipython>=8
 # Caption evaluation uses the bundled METEOR scorer with Java on PATH.
 pycocoevalcap==1.2
+transformers==5.27.1

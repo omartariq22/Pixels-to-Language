@@ -28,11 +28,18 @@ def get_train_transforms(img_size: int = 224, gentle_crop=False) -> transforms.C
     ])
 
 
-def get_val_transforms(img_size: int = 224) -> transforms.Compose:
-    """Return validation-time transform pipeline."""
+def get_eval_crop(img_size: int = 224) -> transforms.Compose:
+    """Keep the same field of view across models with different normalization."""
     return transforms.Compose([
         transforms.Resize(img_size + 32),
         transforms.CenterCrop(img_size),
+    ])
+
+
+def get_val_transforms(img_size: int = 224) -> transforms.Compose:
+    """Return validation-time transform pipeline."""
+    return transforms.Compose([
+        get_eval_crop(img_size),
         transforms.ToTensor(),
         transforms.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
     ])
