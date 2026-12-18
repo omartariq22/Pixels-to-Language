@@ -1,7 +1,10 @@
-"""RGB decoder for the shared ResNet-18 spatial features."""
+"""Bird colorization with the shared ResNet-18 encoder and an RGB decoder."""
 
 import torch
 from torch import nn
+
+from src.data.transforms import IMAGENET_MEAN, IMAGENET_STD
+from src.models.shared_encoder import load_shared_encoder
 
 
 def _upsample_block(in_channels: int, out_channels: int) -> nn.Sequential:
@@ -44,3 +47,27 @@ class ColorizationDecoder(nn.Module):
                     raise ValueError(f"Skip {i} has shape {detail.shape}, expected {features.shape}")
                 features = features + detail
         return self.to_rgb(features)
+
+
+class ColorizationModel(nn.Module):
+    """Predict RGB from batches of three-channel grayscale images in [0, 1]."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.encoder = load_shared_encoder(freeze=True)
+        self.decoder = ColorizationDecoder()
+        self.register_buffer("mean", torch.tensor(IMAGENET_MEAN).view(1, 3, 1, 1))
+        self.register_buffer("std", torch.tensor(IMAGENET_STD).view(1, 3, 1, 1))
+
+    def train(self, mode: bool = True):
+        super().train(mode)
+        # Freezing weights alone would still let BatchNorm update its statistics.
+        self.encoder.eval()
+        return self
+
+    def forward(self, gray: torch.Tensor) -> torch.Tensor:
+        if gray.ndim != 4 or gray.shape[1:] != (3, 224, 224):
+            raise ValueError("Expected grayscale input shaped [batch, 3, 224, 224]")
+        normalized = (gray - self.mean) / self.std
+        features, skips = self.encoder.forward_with_skips(normalized)
+        return self.decoder(features, skips)
