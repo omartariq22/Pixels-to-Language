@@ -199,10 +199,19 @@ class _BackboneEncoder(nn.Module):
     def forward_features(self, x: torch.Tensor) -> torch.Tensor:
         """Expose spatial features without mutating the classifier."""
         if self._head_attr == "fc":
-            net = self.backbone
-            x = net.maxpool(net.relu(net.bn1(net.conv1(x))))
-            return net.layer4(net.layer3(net.layer2(net.layer1(x))))
+            return self.forward_with_skips(x)[0]
         return self.backbone.features(x)
+
+    def forward_with_skips(self, x: torch.Tensor):
+        """Return ResNet features plus skip maps ordered from coarse to fine."""
+        if self._head_attr != "fc":
+            raise ValueError("Colorization skip features require a ResNet backbone")
+        net = self.backbone
+        stem = net.relu(net.bn1(net.conv1(x)))
+        stage1 = net.layer1(net.maxpool(stem))
+        stage2 = net.layer2(stage1)
+        stage3 = net.layer3(stage2)
+        return net.layer4(stage3), (stage3, stage2, stage1, stem)
 
     def get_feature_dim(self) -> int:
         """Dimensionality of the output feature vector."""
