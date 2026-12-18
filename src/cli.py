@@ -72,7 +72,8 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     for command in ("train", "tune", "eda", "evaluate", "gradcam", "predict"):
         p = sub.add_parser(command)
-        p.add_argument("--task", choices=["classification"], default="classification")
+        tasks = ["classification", "colorization"] if command == "train" else ["classification"]
+        p.add_argument("--task", choices=tasks, default="classification")
         p.add_argument("--data-dir", default="data")
         p.add_argument("--output-dir", default=f"outputs/{command}")
         if command in ("train", "tune"):
@@ -84,6 +85,10 @@ def main():
         if command == "predict":
             p.add_argument("--image", required=True)
     args = parser.parse_args()
+    if args.task == "colorization":
+        from src.training.colorization import train_decoder
+        train_decoder(config_from(args.config), args.data_dir, args.output_dir)
+        return
     from src.training.workflow import load_splits, train_run, save_json, seed_everything
     seed_everything(42)
     if args.command in ("train", "tune"):
