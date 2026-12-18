@@ -1,0 +1,27 @@
+{
+  "dataset": "CUB-200-2011",
+  "classes": 200,
+  "train_split": 5994,
+  "test_images": 5794,
+  "metric": "Classification accuracy (%)",
+  "paper": "Rethinking Self-Supervised Learning: Small is Beautiful",
+  "authors": "Yun-Hao Cao and Jianxin Wu",
+  "url": "https://www.lamda.nju.edu.cn/caoyh/files/S3L.pdf#page=8",
+  "location": "Table 9, CUB200 column. Split sizes in Table 1. Training details in sections 4.1.1 and 4.3 and Appendix A.",
+  "results": [
+    {
+      "group": "scratch",
+      "model": "ResNet-18",
+      "initialization": "Random",
+      "accuracy_pct": 72.1,
+      "settings": "Random init. row. Best result after training for over 800 epochs. Different architecture from the project CNN."
+    },
+    {
+      "group": "resnet18",
+      "model": "ResNet-18",
+      "initialization": "ImageNet",
+      "accuracy_pct": 76.2,
+      "settings": "IN super. row. Supervised fine-tuning with 224 px crops, SGD, batch size 64 and 120 epochs."
+    }
+  ]
+}
