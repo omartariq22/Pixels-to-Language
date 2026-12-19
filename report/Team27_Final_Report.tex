@@ -1,0 +1,2020 @@
+% Compile with XeLaTeX or Tectonic from the report directory.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,top=17mm,bottom=17mm]{geometry}
+\usepackage{graphicx,xcolor,fontspec}
+\setmainfont{texgyrepagella-regular.otf}[
+  BoldFont=texgyrepagella-bold.otf,ItalicFont=texgyrepagella-italic.otf]
+\setsansfont{texgyreheros-regular.otf}[BoldFont=texgyreheros-bold.otf]
+\definecolor{Navy}{HTML}{103456}
+\definecolor{Blue}{HTML}{165F92}
+\definecolor{Slate}{HTML}{41596D}
+\definecolor{Line}{HTML}{B8CCDB}
+\usepackage[colorlinks=true,linkcolor=Blue,urlcolor=Blue,linktoc=all]{hyperref}
+\hypersetup{pdftitle={From Pixels to Language},pdfauthor={Team 27}}
+\setcounter{tocdepth}{1}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{2ex}{1ex}{\color{Navy}\LARGE\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{1.6ex}{.6ex}{\sffamily\color{Blue}\large\bfseries}}
+\makeatother
+\newcommand{\coverlabel}[1]{{\sffamily\bfseries\color{Blue}\fontsize{9}{12}\selectfont
+  \addfontfeatures{LetterSpace=9}#1}}
+\newcommand{\coverrule}{\par\nointerlineskip{\color{Line}\hrule height .55pt}}
+\newcommand{\teammember}[2]{\noindent\makebox[.68\linewidth]{#1\hfill #2}\par}
+
+% Show the original photograph with zero saturation in the middle panel.
+\newcommand{\grayview}{%
+  \leavevmode\hbox{%
+  \special{pdf:put @resources << /ExtGState << /Mono << /Type /ExtGState /BM /Saturation >> >> >>}%
+  \sbox0{\includegraphics[width=\linewidth]{figures/bird1.jpg}}%
+  \rlap{\usebox0}%
+  \special{pdf:code q /Mono gs}%
+  {\color{black}\rule{\wd0}{\ht0}}%
+  \special{pdf:code Q}}%
+}
+\newcommand{\birdpanel}[2]{%
+  \begin{minipage}[t]{.322\linewidth}
+    \centering #1\par\vspace{2mm}
+    {\sffamily\color{Slate}\fontsize{9}{11}\selectfont #2\par}
+  \end{minipage}%
+}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\setlength{\parindent}{0pt}
+\color{Navy}
+\includegraphics[width=27mm]{figures/asulogo.jpg}\par
+\vspace{3mm}
+{\fontsize{18}{21}\selectfont\bfseries Ain Shams University\par}
+{\sffamily\fontsize{11}{16}\selectfont Faculty of Engineering \enspace\textperiodcentered\enspace
+i-Credit Hours Engineering Programs\par}
+{\sffamily\color{Slate}\fontsize{9.5}{13}\selectfont
+Computer and Artificial Intelligence Engineering\par}
+
+\vfill
+\coverrule
+\vspace{6mm}
+\coverlabel{CSE 488\quad\textperiodcentered\quad DEEP LEARNING FINAL PROJECT}\par
+\vspace{4mm}
+{\fontsize{36}{42}\selectfont\bfseries From Pixels to Language\par}
+\vspace{1mm}
+{\sffamily\fontsize{13}{17}\selectfont\color{Slate}
+Deep Learning for Bird Classification, Colorization and Image Captioning\par}
+\vspace{8mm}
+
+\birdpanel{\includegraphics[width=\linewidth]{figures/bird1.jpg}}{Original photograph}\hfill
+\birdpanel{\grayview}{Grayscale input}\hfill
+\birdpanel{\includegraphics[width=\linewidth]{figures/bird1_colorized.png}}{Predicted colorization}\par
+\vspace{5mm}
+{\fontsize{12}{16}\selectfont\itshape \textquotedblleft This bird has wings that are black and has a thick bill.\textquotedblright\par}
+\vspace{1mm}
+{\sffamily\color{Slate}\fontsize{9}{12}\selectfont LSTM caption generated with beam search\par}
+
+\vfill
+\coverlabel{TEAM 27}\par
+\vspace{3mm}
+{\sffamily\fontsize{11}{19}\selectfont
+\teammember{\textbf{Student name}}{\textbf{Student ID}}
+\nointerlineskip\vspace{2mm}{\color{Line}\rule{.68\linewidth}{.5pt}\par}
+\teammember{Omar Tarek Mosaad}{23p0278}
+\teammember{Hisham Mohamed}{23p0259}
+\teammember{Ahmed Mohammed}{23p0035}
+\teammember{Aly Attia}{23p0078}}
+
+\vfill
+\coverrule
+\vspace{4mm}
+{\sffamily\fontsize{10}{14}\selectfont
+\noindent\makebox[\linewidth]{\coverlabel{INSTRUCTORS}\hfill\coverlabel{SUBMISSION DATE}}\par
+\noindent\makebox[\linewidth]{Dr. Mahmoud Khalil\enspace\textperiodcentered\enspace Eng. Seif Yasser\hfill 18 December 2026}\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+% Front matter
+\cleardoublepage
+\pagenumbering{roman}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.85em}
+
+\phantomsection
+\addcontentsline{toc}{section}{Abstract}
+{\color{Navy}\LARGE\bfseries Abstract\par}
+\medskip
+\coverrule
+\vspace{4mm}
+
+We developed three models using the CUB-200-2011 dataset, which covers 200 bird species and provides ten human descriptions per image. The models identify bird species, reconstruct color from grayscale images, and generate captions. After removing one duplicate, we used 4,800 images for training and 1,193 for validation. We evaluated all three tasks on the 5,794 official test images.
+
+For classification, we compared a residual convolutional network trained from scratch with an ImageNet-pretrained ResNet-18. The scratch model reached 30.13\% test accuracy, and the fine-tuned ResNet-18 reached 72.11\%. We selected the ResNet-18 encoder for both downstream tasks. For colorization, we trained an upsampling decoder with skip connections, then fine-tuned it alongside the last two ResNet stages. The selected model achieved a mean absolute error of 0.04916, a peak signal-to-noise ratio of 23.90\,dB, and a structural similarity score of 0.92017. It often produced muted colors on brightly colored birds.
+
+For captioning, a frozen ResNet-18 supplied spatial features to a long short-term memory decoder with additive attention. On the official test split, five-beam search achieved 0.667 BLEU-4 and 0.782 CIDEr. Greedy decoding scored 0.508 and 0.462, respectively. Beam search produced only 116 distinct captions across the test set, compared with 1,037 for greedy decoding. This gap shows why we assess both reference overlap and the variety of descriptions the model generates.
+
+\vspace{3mm}
+\coverlabel{KEYWORDS}\par
+{\small\color{Slate} CUB-200-2011, transfer learning, fine-grained classification, image colorization,
+image captioning\par}
+
+\clearpage
+{\color{Navy}\LARGE\bfseries Contents\par}
+\medskip
+\coverrule
+\vspace{3mm}
+\phantomsection
+\pdfbookmark[0]{Contents}{contents}
+\makeatletter
+\@starttoc{toc}
+\makeatother
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction and Project Overview}
+\subsection{Motivation and scope}
+A bird photograph contains several kinds of information. Its shape and markings help identify the species, its appearance provides clues about plausible colors, and its visible attributes can be expressed in a sentence. This project studies these capabilities through classification, colorization and captioning on the same bird dataset.
+
+Bird species often share similar shapes and differ in small details such as a wing pattern, a beak shape or a patch of plumage. This makes the dataset suitable for studying fine-grained recognition, where a model must distinguish visually similar categories. It also gives the two generative tasks a common subject. A colorizer must reconstruct appearance from grayscale, while a captioner must translate visual information into a sequence of words.
+
+We use CUB-200-2011 with human-written captions because it provides species labels, color photographs and descriptions for these tasks. The project progresses from learning visual features through classification to reusing those features for image and text generation. Each task has its own training objective and evaluation procedure.
+
+\subsection{The three tasks}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{.19\linewidth}p{.25\linewidth}p{.46\linewidth}@{}}
+\textbf{Task} & \textbf{Input} & \textbf{Expected output}\\
+\hline
+Classification & RGB bird image & A species label from 200 possible classes.\\
+Colorization & Grayscale bird image & An RGB reconstruction of the photograph.\\
+Captioning & RGB bird image & A sentence describing visible bird attributes.\\
+\hline
+\end{tabular}
+\end{center}
+
+Classification assigns an image to a known category. During training, a species label tells the model whether its prediction is correct. We train both a custom residual CNN from random initialization and a ResNet-18 initialized with ImageNet weights. Their comparison measures the benefit of transfer learning in our setting.
+
+Colorization predicts a color image. The original RGB photograph supplies the training target, and its grayscale version supplies the input. Grayscale removes color information, so several different color images can correspond to a similar grayscale image. The model learns plausible reconstructions from the training examples, and its prediction may differ from the original colors.
+
+Captioning predicts words sequentially. Human-written descriptions supply the training targets. The model combines visual features with the words already available to predict the next word. During inference it begins with a start token and continues until it predicts an end token or reaches a length limit.
+
+\clearpage
+\subsection{The role of the visual encoder}
+An encoder converts image pixels into numerical features that later layers can use. Early convolutional layers respond to local patterns, while later layers combine information across larger image regions. In our selected ResNet-18, an image of size $3 \times 224 \times 224$ produces a spatial feature map of size $512 \times 7 \times 7$. This corresponds to 49 spatial positions, each represented by 512 feature values. Each position summarizes a region of the input, with overlapping regions across positions.
+
+We first fine-tune ResNet-18 for bird classification, then export its encoder. Both downstream models start from that selected export. Colorization first freezes the encoder while training the decoder, then fine-tunes the final two encoder stages in its own model copy. Captioning keeps the encoder frozen throughout training. Freezing holds both its parameters and BatchNorm statistics fixed.
+
+\begin{figure}[h]
+\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(160,87)
+\put(0,74){\color{Blue}\framebox(160,12){\parbox{154mm}{\centering\sffamily\small
+\textbf{Milestone 1}\quad Train classifiers and select ResNet-18 using validation accuracy}}}
+\put(80,74){\vector(0,-1){8}}
+\put(33,52){\color{Blue}\framebox(94,14){\parbox{90mm}{\centering\sffamily\small
+\textbf{Selected ResNet-18 encoder}\\Starting weights for both downstream tasks}}}
+\put(80,52){\line(0,-1){6}}
+\put(38,46){\line(1,0){84}}
+\put(38,46){\vector(0,-1){7}}
+\put(122,46){\vector(0,-1){7}}
+\put(0,7){\color{Navy}\framebox(76,32){\parbox{69mm}{\centering\sffamily\small
+\textbf{Colorization}\\Grayscale input\\Encoder copy + decoder + skip connections\\Frozen first, then partly fine-tuned\\Predicted RGB image}}}
+\put(84,7){\color{Navy}\framebox(76,32){\parbox{69mm}{\centering\sffamily\small
+\textbf{Captioning}\\RGB input\\Frozen encoder + attention + LSTM\\Train word embeddings and decoder\\Generated description}}}
+\end{picture}
+\caption{The project workflow. Classification supplies the selected encoder weights. Colorization and captioning train their own task-specific components from this starting point.}
+\label{fig:project-workflow}
+\end{figure}
+
+\subsection{Objectives and assessment}
+The project asks how much transfer learning improves recognition, how well the selected visual representation supports both generative tasks, and where the resulting models fail. We compare classification accuracy and class-level metrics, pixel and structural measures for colorization, and reference-based language metrics for captioning.
+
+Validation data guide checkpoint and configuration selection. The official test split supplies the final evaluation. We also inspect Grad-CAM heatmaps, reconstructed images and generated captions to explain behavior that a single score cannot capture. External benchmarks provide additional comparisons, with differences in training data and model settings documented alongside the results.
+
+The implementation includes configurable training, experiment tracking with MLflow, automated checks and command-line prediction for all three tasks. The following sections explain the data, architectures and experiments in detail, including unsuccessful trials and the limitations of the final models.
+\clearpage
+\section{Dataset Description}
+\subsection{Source and suitability}
+We use Caltech-UCSD Birds-200-2011 (CUB-200-2011), introduced by Wah et al.\ in 2011, through the caption-enriched \href{https://huggingface.co/datasets/Multimodal-Fatima/CUB_train}{Multimodal-Fatima training set} and \href{https://huggingface.co/datasets/Multimodal-Fatima/CUB_test}{test set} on Hugging Face. The \href{https://www.vision.caltech.edu/datasets/cub_200_2011/}{original dataset} provides bird images and species annotations. The version used here also provides human descriptions, allowing us to study recognition, color reconstruction and language generation using the same photographs.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}lr@{\qquad}lr@{}}
+\textbf{Property} & \textbf{Count} & \textbf{Property} & \textbf{Count}\\
+\hline
+Original images & 11,788 & Bird species & 200\\
+Original training images & 5,994 & Official test images & 5,794\\
+Captions per image & 10 & Original captions & 117,880\\
+\hline
+\end{tabular}
+\end{center}
+We verified these counts from the local dataset. The totals above describe the original data before duplicate removal. The following sections explain the audit and the training/validation split.
+
+\subsection{What each record contains}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}p{.16\linewidth}p{.79\linewidth}@{}}
+\textbf{Field} & \textbf{Meaning and use}\\
+\hline
+\texttt{image} & Photograph used by all three tasks. Its grayscale version supplies the colorization input.\\
+\texttt{description} & One text field containing ten captions separated by newline characters. We split these into a list for captioning.\\
+\texttt{label} & Bird species used as the classification target. The loader decodes the stored class ID into a species name.\\
+\texttt{file\_name} & Image filename used to trace examples, duplicates and saved predictions.\\
+\texttt{id} & Record identifier in the supplied split. It is separate from the species label.\\
+\hline
+\end{tabular}
+\end{center}
+Our training code creates a consistent mapping from species names to numeric class targets. The caption vocabulary uses a separate mapping from words to token IDs.
+
+\subsection{A real dataset example}
+\begin{figure}[h]
+\centering
+\begin{minipage}[c]{.29\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/cub_test_albatross.jpg}
+\end{minipage}\hfill
+\begin{minipage}[c]{.67\linewidth}
+{\sffamily\bfseries\color{Navy}Black-footed Albatross}\par
+{\small Official test record 0\par}
+\smallskip
+{\small\itshape
+\textquotedblleft this bird is gray in color, with a large curved beak.\textquotedblright\par
+\textquotedblleft a large gray bird with a long wingspan and a long black beak.\textquotedblright\par}
+\smallskip
+{\small Two of the record's ten human-written captions, reproduced as stored.}
+\end{minipage}
+\caption{One photograph supports a species label and multiple descriptions. The descriptions emphasize different visible attributes of the same bird.}
+\label{fig:dataset-example}
+\end{figure}
+\clearpage
+\section{Exploratory Data Analysis}
+\subsection{Visual inspection and purpose}
+Exploratory data analysis (EDA) examines the dataset before training. We checked what the images contain, how many examples each species has, how dimensions vary, and how captions are written. We also checked image decoding and repeated content. These findings guided the preparation of inputs and the interpretation of model results.
+
+The figures and statistics below describe the original 5,994 training images and 5,794 test images. Training statistics include the duplicate identified in the audit. EDA is implemented in \path{src/data/eda.py}. Content checks are implemented in \path{src/data/audit.py}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.77\linewidth]{figures/eda/train_sample_images.png}
+\caption{Sample training photographs and their species labels. Pose, bird size, lighting and background vary across the examples.}
+\label{fig:eda-samples}
+\end{figure}
+
+Some birds occupy most of the photograph, while others appear against large areas of vegetation, sky or water. Small differences in plumage and shape can determine the species. A classifier may also learn background associations, motivating the later use of Grad-CAM to inspect which regions influence predictions.
+
+For colorization, the samples contain both neutral and saturated colors. Grayscale can provide weak evidence about the original hue of a plumage patch. For captioning, the visible attributes depend on pose. A photograph may show the wings clearly while hiding much of the belly, so descriptions can emphasize different attributes.
+
+\clearpage
+\subsection{Class balance and image dimensions}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/eda/class_balance.png}
+\caption{Class balance summarized from saved species counts. A bar gives the number of species with that many images. The training split has 194 species with 30 examples and six with 29.}
+\label{fig:eda-balance}
+\end{figure}
+
+The original training split is nearly balanced, averaging 29.97 images per species. We used classification loss without class-frequency weights. The small number of images for each species remains a challenge even with this balance. A stratified training/validation split preserves species representation in both groups.
+
+Test classes contain 11--30 images, averaging 28.97. Accuracy counts every image equally, so species with more test images influence it more. We also report macro precision, recall and F1, which give equal weight to each species.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/eda/train_image_sizes.png}
+\caption{Training image widths, heights and aspect ratios. Most widths approach 500 pixels, while heights and shapes vary.}
+\label{fig:eda-dimensions}
+\end{figure}
+
+Training widths range from 121 to 500 pixels and heights from 120 to 500 pixels. The mean dimensions are approximately 468 pixels wide and 386 pixels high. The width-to-height ratio ranges from 0.49 to 3.60, spanning portrait and wide landscape photographs. Test widths range from 140 to 500 pixels and heights from 134 to 500 pixels, with similar mean dimensions.
+
+Uniform dimensions allow images to form batches and match the chosen model input. We use $224 \times 224$ pixels. Resizing and cropping produce this size for evaluation, but cropping can remove bird details near the edges. Full-photo colorization inference uses proportional resizing and padding, then removes padding and restores the original dimensions.
+
+\clearpage
+\subsection{Caption statistics and vocabulary}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/eda/train_caption_analysis.png}
+\caption{Training captions before model tokenization. The panels show ten descriptions per image, caption lengths, and the 30 most frequent whitespace-separated word forms.}
+\label{fig:eda-train-captions}
+\end{figure}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/eda/test_caption_analysis.png}
+\caption{Test caption analysis. Caption lengths and common words follow broadly similar patterns to those in the training split.}
+\label{fig:eda-test-captions}
+\end{figure}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lrr@{}}
+\textbf{Statistic} & \textbf{Original train} & \textbf{Official test}\\
+\hline
+Number of captions & 59,940 & 57,940\\
+Captions per image & 10 & 10\\
+Mean length in words & 15.24 & 15.22\\
+Minimum / maximum length & 1 / 65 & 1 / 62\\
+Distinct whitespace-separated forms & 6,690 & 6,536\\
+\hline
+\end{tabular}
+\end{center}
+
+EDA lowercases text and splits on whitespace. Punctuation can remain attached to words, so \textit{beak} and \textit{beak.} can count separately. The model tokenizer instead extracts words and builds its vocabulary from the training subset after validation splitting. Its 3,674 entries include four special tokens. These counts therefore describe different processing stages.
+
+Common training words include \textit{a}, \textit{and}, \textit{bird}, \textit{with}, \textit{has}, \textit{black} and \textit{white}. Their frequency reflects recurring descriptions of bird appearance. Learning those patterns can produce fluent language, but word overlap alone cannot establish whether a caption describes the particular image correctly. We later inspect examples and measure caption diversity.
+
+Ten references provide several descriptions of each image. Training samples one per presentation, while caption scoring uses all ten. The test statistics describe the evaluation data. Vocabulary construction uses training captions exclusively.
+
+\clearpage
+\subsection{Image integrity, duplicates and caption quality}
+The audit decodes each image and computes a SHA-256 digest from its RGB pixels and dimensions. Matching digests identify exact repeated image content. A filename check found no repeated names. The content check identified one pair stored under different names.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{.70\linewidth}r@{}}
+\textbf{Audit finding} & \textbf{Count}\\
+\hline
+Image decoding failures & 0\\
+Exact duplicate image pairs & 1\\
+Records with at least one caption review flag & 1,242\\
+Records with repeated captions within an image & 1,183\\
+Records with captions below 3 or above 60 words & 63\\
+Records with non-ASCII caption characters & 56\\
+Training word forms occurring once in the audit & 1,867\\
+\hline
+\end{tabular}
+\end{center}
+
+The caption categories overlap. An image may have repeated descriptions and unusual characters, so these counts cannot be added to obtain the number of flagged records. Flags identify conditions for review. Repeated descriptions can be valid, and rare words can be legitimate bird terminology.
+
+\subsection{The duplicate image}
+The duplicate pair is in the original training split. We retain \path{Pigeon_Guillemot_0018_40195.jpg} and exclude \path{Pigeon_Guillemot_0081_40339.jpg}. The exclusion is recorded in \path{data/cleaning.json} before training/validation splitting. This reduces the risk of identical content appearing in both groups. The resulting pool has 5,993 images, divided into 4,800 training and 1,193 validation images.
+
+\subsection{How caption noise is handled}
+The audit counts caption lengths using whitespace. Encoding problems that merge words can therefore make a long description appear to contain one word. One flagged Parakeet Auklet description, for example, contains replacement characters between words. The audit preserves the text for review.
+
+Cleaning applies Unicode NFKC normalization, splits at newlines, removes blank lines and collapses excess whitespace. It preserves spelling and case at this stage. The model tokenizer later lowercases and extracts word tokens. The implementation performs no automatic spelling repair or removal of repeated captions within an image. Residual text noise is a limitation of the targets.
+
+\subsection{Implications for the models}
+The EDA supports stratified splitting for species coverage, consistent image dimensions for batches, and padding for variable caption lengths. It also explains why we inspect outputs. Small visual differences challenge classification, grayscale conversion removes color information, and repeated wording can encourage generic captions. The next section details the implemented cleaning, preprocessing and augmentation procedures.
+\clearpage
+\section{Data Cleaning, Preprocessing and Augmentation}
+\subsection{Cleaning and splitting the data}
+The loader reads the locally saved Hugging Face splits, converts species labels to names and applies the duplicate-removal manifest. The manifest excludes one repeated training photograph identified by the content audit. It leaves 5,993 images available for training and validation. The official test split contains 5,794 images.
+
+We split the 5,993-image pool by species with random seed 42. Within each species, the implementation shuffles indices and assigns the integer part of 20\% of the examples to validation. The rest go to training. Rounding within each class produces the exact counts below. The same seed and split function are used across all three tasks.
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lrp{.57\linewidth}@{}}
+\textbf{Split} & \textbf{Images} & \textbf{Purpose}\\
+\hline
+Training & 4,800 & Update trainable model parameters.\\
+Validation & 1,193 & Monitor learning and select configurations and checkpoints.\\
+Official test & 5,794 & Evaluate the selected models.\\
+\hline
+\end{tabular}
+\end{center}
+Removing the duplicate before splitting prevents those two identical images from reaching different subsets. Building the caption vocabulary exclusively from the training subset also prevents validation and test descriptions from defining the model's word inventory. Saved split records let us verify that comparisons use the same images.
+
+\subsection{Image tensors and normalization}
+Each image is converted to RGB so that it has three channels. Tensor conversion changes the image into an array of floating-point pixel values with shape $3 \times H \times W$ and scales the usual 0--255 pixel values into $[0,1]$. Stacking $B$ images creates a batch with shape $B \times 3 \times H \times W$. The batch dimension allows the network to process several examples together.
+
+For classification evaluation and captioning, resizing sets the shorter side to 256 pixels while retaining the aspect ratio. A $224 \times 224$ center crop then supplies the fixed model input. This resolution is used by both classifiers and the selected ResNet-18 encoder. Center cropping can remove peripheral content, a trade-off examined through output inspection.
+
+Classification and captioning normalize each RGB channel using
+\[
+x'_c = \frac{x_c-\mu_c}{\sigma_c},
+\qquad
+\mu=(0.485,0.456,0.406),\quad
+\sigma=(0.229,0.224,0.225).
+\]
+Here $x_c$ is a pixel value in channel $c$. Subtracting the channel mean and dividing by its standard deviation puts inputs on the scale expected by the ImageNet-pretrained encoder. Normalized values can lie outside $[0,1]$. Colorization targets stay in $[0,1]$ so that the reconstruction loss measures errors on the RGB scale.
+
+\clearpage
+\subsection{Classification augmentation}
+Augmentation generates varied views of a training image during loading. The species label stays attached to the transformed photograph. This exposes the classifier to changes in position, orientation and lighting, reducing its ability to rely on a single presentation of each example.
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{.25\linewidth}p{.69\linewidth}@{}}
+\textbf{Operation} & \textbf{Implementation and purpose}\\
+\hline
+Resize and random crop & Resize the shorter side to 256, then select a random area and resize it to 224 square. Varies the framing.\\
+Horizontal flip & Apply with probability 0.5 to vary the bird's left/right orientation.\\
+Rotation & Sample an angle within $-15^\circ$ to $15^\circ$ to vary orientation.\\
+Color jitter & Brightness and contrast strength 0.2, saturation 0.1 and hue 0.02. Varies appearance under lighting changes.\\
+\hline
+\end{tabular}
+\end{center}
+The standard random crop samples 80--100\% of image area with aspect ratio 0.75--1.33. The selected scratch configuration uses a gentler area range of 90--100\%, with aspect ratio 0.60--1.67. These are sampled crop settings, followed by resizing to the square network input. Validation and test use deterministic center crops.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.73\linewidth]{figures/eda/augmentation_examples.png}
+\caption{Saved examples of the classification augmentation pipeline. Each row shows an original photograph and several transformed views. These examples illustrate geometric and color variation.}
+\label{fig:augmentation}
+\end{figure}
+
+The selected scratch model also applies batch-level \href{https://arxiv.org/abs/1710.09412}{MixUp (Zhang et al.)} or \href{https://arxiv.org/abs/1905.04899}{CutMix (Yun et al.)}. MixUp blends two images and their class targets. CutMix inserts a patch from another image and combines targets according to the patch area. Soft targets let the loss account for both contributing classes.
+
+The batch has a 50\% probability of using one of these operations, selected with equal probability. Thus the expected proportions are 25\% MixUp, 25\% CutMix and 50\% ordinary batches. Their alpha values are 0.2 and 1.0 respectively. These operations are enabled in the scratch regularization configuration. Their experimental results are discussed with classification training.
+
+\clearpage
+\subsection{Aligned grayscale and RGB pairs}
+For colorization training, we resize the shorter side to 256 pixels and take a random $224 \times 224$ crop. Validation and test use a center crop. We convert the resulting RGB tensor to grayscale only after cropping, so every grayscale pixel aligns with its RGB target.
+
+The grayscale channel is repeated three times to match the encoder's input shape. Repetition supplies three identical channels, so it adds no color information. The encoder can reuse its three-channel convolutional layers. The model normalizes this grayscale input internally before feature extraction. The RGB reconstruction target remains in $[0,1]$.
+
+The colorization pipeline uses neither color jitter nor MixUp/CutMix. Its paired input and target must describe the same scene. Single-image CLI inference instead fits the complete photo into a 224-square padded input, removes padding from the prediction and resizes the output to the original dimensions. The recorded test metrics use center-cropped evaluation pairs.
+
+\subsection{Captions, vocabulary and special tokens}
+Caption cleaning separates the ten descriptions at newlines, applies Unicode NFKC normalization and collapses excess whitespace. Tokenization lowercases each description and extracts word tokens with a regular expression, including internal apostrophes. It removes most surrounding punctuation and preserves words such as \textit{bird's}. Spelling is retained.
+
+Vocabulary construction collects tokens only from training descriptions, sorts the unique words and assigns integer IDs. Four special tokens occupy the first entries.
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}llp{.62\linewidth}@{}}
+\textbf{Token} & \textbf{ID} & \textbf{Purpose}\\
+\hline
+\texttt{<pad>} & 0 & Fill shorter sequences to the longest length in a batch.\\
+\texttt{<unk>} & 1 & Represent words outside the training vocabulary.\\
+\texttt{<start>} & 2 & Mark where caption decoding begins.\\
+\texttt{<end>} & 3 & Mark where the caption ends.\\
+\hline
+\end{tabular}
+\end{center}
+For an illustrative caption, \textit{This bird has black wings.} becomes the tokens \textit{this, bird, has, black, wings}, surrounded by start and end markers and mapped to IDs. Padding extends shorter sequences within a batch. Padding positions are excluded from the caption training loss.
+
+\subsection{Task-specific batches}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{.19\linewidth}p{.38\linewidth}p{.34\linewidth}@{}}
+\textbf{Task} & \textbf{Input shape} & \textbf{Target shape}\\
+\hline
+Classification & $B \times 3 \times 224 \times 224$ & $B$ species IDs\\
+Colorization & $B \times 3 \times 224 \times 224$ & $B \times 3 \times 224 \times 224$ RGB\\
+Captioning & $B \times 3 \times 224 \times 224$ & $B \times L$ token IDs\\
+\hline
+\end{tabular}
+\end{center}
+Here $L$ is the longest encoded caption in the current batch. Captioning uses deterministic RGB center crops, preserving the colors described by the references. It samples a caption at random for each training image and uses the first caption for validation loss. Evaluation scores generated captions against all ten human references. These batches are built in \path{src/data/tasks.py}.
+\clearpage
+\section{CNN Built from Scratch}
+\subsection{Purpose and architecture}
+Our scratch classifier learns all of its parameters from randomly initialized weights using the CUB training subset. It establishes how well a custom network can learn bird recognition from the available examples. The selected implementation has five residual blocks followed by global average pooling and a multilayer classification head. It contains 10,290,632 trainable parameters.
+
+A convolution applies learned filters across an image or feature map. Each filter responds to patterns in local regions. Stacking convolutions lets later layers combine information from earlier ones. Our encoder increases the number of channels as it reduces spatial resolution, ending with 512 channels over a $7 \times 7$ grid.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lp{.48\linewidth}l@{}}
+\textbf{Stage} & \textbf{Operation} & \textbf{Output per image}\\
+\hline
+Input & Normalized RGB image & $3 \times 224 \times 224$\\
+Residual block 1 & Two convolutions and projected skip & $64 \times 112 \times 112$\\
+Residual block 2 & Two convolutions and projected skip & $128 \times 56 \times 56$\\
+Residual block 3 & Two convolutions and projected skip & $256 \times 28 \times 28$\\
+Residual block 4 & Two convolutions and projected skip & $512 \times 14 \times 14$\\
+Residual block 5 & Two convolutions and projected skip & $512 \times 7 \times 7$\\
+Global average pool & Average each channel spatially & 512 values\\
+Classifier & Linear, ReLU, dropout & 512 values\\
+Classifier & Linear, ReLU, dropout & 256 values\\
+Output layer & Linear & 200 species scores\\
+\hline
+\end{tabular}
+\end{center}
+
+Global average pooling averages the 49 values within each final channel. This creates a fixed 512-value vector and keeps the classification head smaller than flattening all 25,088 spatial values. The head learns combinations of these features that distinguish the 200 species. Its dropout probability is 0.2 at both hidden layers in the selected run.
+
+The output scores are logits, one for each species. Cross-entropy uses those logits during training. Inference can apply softmax to turn them into probabilities, and the highest score determines the predicted class. The encoder and head are implemented separately in \path{src/models/encoder.py} and \path{src/models/classifier.py}, allowing feature extraction independently of the classifier.
+
+\subsection{Earlier convolutional blocks}
+The code also retains the original plain-block option. Each plain block uses a $3 \times 3$ convolution, batch normalization, ReLU and $2 \times 2$ max pooling. Five such blocks use the same channel progression. Early short runs performed poorly, motivating longer training and a residual redesign. The selected residual version downsamples through strided convolutions.
+
+\clearpage
+\subsection{Inside a residual block}
+The residual formulation adds a transformed input to the result of the main convolutional path. This gives the optimization process another route through the block. Our implementation follows the residual-learning principle described by \href{https://arxiv.org/abs/1512.03385}{He et al., Deep Residual Learning for Image Recognition}, with a custom five-block architecture.
+
+\begin{figure}[h]
+\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(160,90)
+\put(55,78){\color{Blue}\framebox(50,10){\sffamily\small Input feature map}}
+\put(80,78){\line(0,-1){5}}
+\put(39,73){\line(1,0){82}}
+\put(39,73){\vector(0,-1){8}}
+\put(121,73){\vector(0,-1){8}}
+\put(0,31){\color{Navy}\framebox(78,34){\parbox{73mm}{\centering\sffamily\small
+\textbf{Main path}\\$3 \times 3$ convolution, stride 2\\Batch normalization + ReLU\\$3 \times 3$ convolution, stride 1\\Batch normalization}}}
+\put(88,31){\color{Navy}\framebox(70,34){\parbox{65mm}{\centering\sffamily\small
+\textbf{Skip path}\\$1 \times 1$ convolution, stride 2\\Batch normalization\\Match channels and spatial size}}}
+\put(39,31){\line(0,-1){7}}
+\put(123,31){\line(0,-1){7}}
+\put(39,24){\line(1,0){84}}
+\put(80,24){\vector(0,-1){6}}
+\put(49,6){\color{Blue}\framebox(62,12){\sffamily\small Add both paths, then ReLU}}
+\end{picture}
+\caption{A residual block in our scratch CNN. Both paths halve spatial resolution and produce the same number of output channels before addition.}
+\label{fig:scratch-block}
+\end{figure}
+
+The first main-path convolution has stride 2, halving the spatial dimensions. Both main-path convolutions have padding 1. A $1 \times 1$ convolution with stride 2 projects the skip path to the required size and channel count. The block output is
+\[
+y=\mathrm{ReLU}\bigl(F(x)+P(x)\bigr),
+\]
+where $F$ is the two-convolution main path and $P$ is the learned projection. Every block in this encoder uses a projected skip because spatial size changes in every block.
+
+Batch normalization learns a scale and offset while normalizing activations during training. Its saved statistics are used during evaluation. ReLU sets negative activations to zero and introduces nonlinearity. Dropout in the head randomly zeros activations during training, encouraging the classifier to avoid dependence on a small set of hidden features.
+
+\subsection{What training changes}
+The loss measures disagreement between the predicted class scores and the targets. Backpropagation computes parameter gradients, and AdamW updates the convolutional filters, normalization parameters and classification layers. Residual connections support gradient propagation through multiple blocks. They do not supply pretrained knowledge, so this network still has to learn its visual representation from the CUB examples.
+
+\clearpage
+\subsection{Training configuration and progression}
+The selected scratch run used batch size 32, AdamW with an initial learning rate of 0.0005, weight decay 0.001 and cosine learning-rate decay. The maximum schedule was 100 epochs with early stopping after 15 epochs without a validation improvement. Training stopped at epoch 90, with the best checkpoint at epoch 75.
+
+Regularization included dropout 0.2, label smoothing 0.1, gentler random crops, MixUp and CutMix. Label smoothing distributes some target probability across other classes, reducing the pressure to make extremely confident predictions. Multiple settings changed across experiments, so the comparisons below cannot isolate the effect of any single technique.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{.48\linewidth}rrr@{}}
+\textbf{Recorded scratch experiment} & \textbf{Best epoch} & \textbf{Val.\ acc.} & \textbf{Test acc.}\\
+\hline
+Residual baseline, weight decay 0.0001 & 85 & 30.09\% & 31.33\%\\
+Regularized, weight decay 0.001 & 75 & 30.68\% & 30.13\%\\
+Regularized, weight decay 0.01 & 75 & 30.01\% & ---\\
+\hline
+\end{tabular}
+\end{center}
+We selected the weight-decay-0.001 run using its validation accuracy. The earlier residual baseline has a higher recorded test accuracy, but choosing it on that basis would use the test set for model selection. The retained comparison therefore uses the validation-selected checkpoint. The dash indicates that no test score is included for that experiment here.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/classification/scratch_training.png}
+\caption{Selected scratch run over 90 epochs. The dashed line marks epoch 75, selected by validation accuracy. The curves are rendered from the saved training history.}
+\label{fig:scratch-curves}
+\end{figure}
+
+At epoch 75, the recorded training accuracy was 43.67\% and validation accuracy was 30.68\%. Training accuracy on mixed batches uses fractional credit from the contributing labels, so it has a different interpretation from validation accuracy on ordinary images. Training and validation losses at this checkpoint were 2.971 and 2.838. Augmentation, target smoothing and dropout also affect the training measurements, so a lower validation loss alone does not indicate a recording error.
+
+The selected checkpoint correctly classified 1,746 of 5,794 test images, giving 30.13\% accuracy. It learned useful species distinctions but leaves substantial room for improvement. The next section examines how ImageNet initialization changes performance using ResNet-18.
+\clearpage
+\section{Transfer Learning with ResNet-18}
+\subsection{Starting from pretrained visual features}
+Transfer learning starts a new task from parameters learned on another dataset. Our ResNet-18 begins with the ImageNet weights supplied by Torchvision. We replace its original classification layer and train the network to recognize the 200 CUB species. The approach reuses an established visual representation while adapting it to bird recognition.
+
+We chose ResNet-18 as a relatively compact residual network suitable for the available GPU and small training set. Its residual connections follow the same addition principle discussed for the scratch CNN. The two classifiers differ in architecture and initialization, so their comparison measures the combined effect of these choices in our experiments.
+
+\subsection{Architecture and the modified head}
+ResNet-18, introduced in \href{https://arxiv.org/abs/1512.03385}{He et al., Deep Residual Learning for Image Recognition}, contains an initial convolution followed by four residual stages. Each stage has two basic blocks. Each basic block has two main-path convolutions. The conventional 18-layer name counts the initial convolution, 16 main-path convolutions and the final fully connected layer.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lp{.45\linewidth}l@{}}
+\textbf{Stage} & \textbf{Operation} & \textbf{Output per image}\\
+\hline
+Input & Normalized RGB & $3 \times 224 \times 224$\\
+Stem & $7 \times 7$ convolution, stride 2; BN; ReLU & $64 \times 112 \times 112$\\
+Max pooling & $3 \times 3$ pool, stride 2 & $64 \times 56 \times 56$\\
+Stage 1 & Two basic residual blocks & $64 \times 56 \times 56$\\
+Stage 2 & Two blocks, first downsamples & $128 \times 28 \times 28$\\
+Stage 3 & Two blocks, first downsamples & $256 \times 14 \times 14$\\
+Stage 4 & Two blocks, first downsamples & $512 \times 7 \times 7$\\
+Global average pool & Average over spatial positions & 512 values\\
+New classification head & Linear mapping $512 \rightarrow 200$ & 200 species logits\\
+\hline
+\end{tabular}
+\end{center}
+
+The original ImageNet head maps 512 features to 1,000 classes. Our replacement is a newly initialized linear layer with 200 outputs. The rest of the network retains the pretrained initialization. This head has no extra hidden layers or dropout. The implementation is in \path{src/models/classifier.py}.
+
+\subsection{What is fine-tuned}
+The recorded configuration sets \texttt{freeze\_backbone} to false. All backbone layers and the new head are trainable during classification, allowing the features to adapt to bird images. This differs from the later captioning phase, where the selected encoder is frozen. During classification training, BatchNorm also updates its running statistics; evaluation uses the saved values.
+
+\clearpage
+\subsection{Training configuration and model selection}
+The recorded ResNet-18 run used batch size 32, AdamW, a learning rate of 0.0001 and weight decay 0.0001. It used cosine learning-rate decay over a maximum of 50 epochs and early stopping with patience 10. This schedule completed 29 epochs. Validation accuracy peaked at epoch 19, so the saved model uses that checkpoint.
+
+Training used the standard classification augmentation described earlier. This run did not enable MixUp, CutMix or label smoothing. We selected its checkpoint by validation accuracy and then evaluated it on the official test split.
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/classification/resnet18_training.png}
+\caption{ResNet-18 training history. Training accuracy approaches 100\%, while validation accuracy levels off. The dashed line marks the selected epoch 19.}
+\label{fig:resnet-curves}
+\end{figure}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lr@{\qquad}lr@{}}
+\textbf{Measure} & \textbf{Result} & \textbf{Measure} & \textbf{Result}\\
+\hline
+Selected epoch & 19 & Completed epochs & 29\\
+Validation accuracy & 74.02\% & Test accuracy & 72.11\%\\
+Test macro precision & 73.67\% & Test macro recall & 72.31\%\\
+Test macro F1 & 72.15\% & Correct test images & 4,178\\
+\hline
+\end{tabular}
+\end{center}
+
+At the selected epoch, training accuracy was 99.96\% and validation accuracy was 74.02\%. Training loss was 0.045 and validation loss was 1.101. The substantial gap indicates that the model fits its training examples much more closely than unseen validation images. Early stopping preserves the strongest validation checkpoint even as training continues to improve. Reaching almost perfect training accuracy therefore does not establish that the task is solved.
+
+The selected ResNet-18 exceeds the scratch classifier's test accuracy by approximately 41.97 percentage points. Its pretrained visual features provide a strong starting point when each species has few training images. The result applies to our architectures, training settings and single-seed experiments. The later benchmarking section compares it with published CUB results.
+
+\subsection{Exporting the encoder for the next tasks}
+After selection, we export the epoch-19 backbone. Its final spatial output has shape $512 \times 7 \times 7$, providing 49 feature vectors for attention or spatial decoding. Global average pooling can instead produce a single 512-value vector for classification. The downstream loader removes the species classification head and verifies the selected export with a SHA-256 digest.
+
+Colorization begins from a copy of these weights and later fine-tunes its last two stages. Captioning uses the original frozen export. This preserves a traceable connection between the selected classifier and the visual representations used in the two generative tasks. The shared loader is in \path{src/models/shared_encoder.py}.
+\clearpage
+\section{Classification Experiments and Hyperparameter Tuning}
+\subsection{What we changed and why}
+A model learns weights through backpropagation. Hyperparameters control how that learning takes place, including the learning rate, weight decay, architecture and training duration. We explored both architectural changes and regularization before conducting systematic searches over learning rate and weight decay.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{.28\linewidth}p{.66\linewidth}@{}}
+\textbf{Experiment choice} & \textbf{Purpose and implementation}\\
+\hline
+Residual architecture & Add projected skip connections to the scratch encoder to support optimization through its five blocks.\\
+Longer training & Allow the scratch representation to develop over a maximum of 100 epochs. The transfer run allows up to 50.\\
+AdamW and cosine decay & Optimize trainable weights while gradually reducing the learning rate over the configured schedule.\\
+Label smoothing & Use strength 0.1 for the regularized scratch model to soften classification targets.\\
+MixUp and CutMix & Mix training images and labels to improve generalization. Enabled for the regularized scratch runs.\\
+Gentler crop and dropout & Preserve more crop area and use dropout 0.2 in the scratch head.\\
+Weight-decay comparison & Compare scratch regularization runs with weight decay 0.001 and 0.01.\\
+Early stopping & Save the best validation checkpoint and stop after a configured period without improvement.\\
+\hline
+\end{tabular}
+\end{center}
+
+The residual baseline reached 30.09\% validation accuracy. The regularized scratch configuration reached 30.68\% with weight decay 0.001 and 30.01\% with 0.01. Several settings changed together relative to the baseline, so the 0.59-percentage-point gain cannot be attributed to MixUp, CutMix or another individual setting alone. The 0.001 configuration became the scratch reference for subsequent comparisons.
+
+\subsection{Search design and shared controls}
+Grid search evaluates every combination in a chosen discrete space. Random search samples candidate values from specified ranges. We ran both methods on both architectures, using four trials per method and ten epochs per trial. Batch size stayed at 32. Each trial used the same cleaned dataset, split seed 42 and validation images.
+
+The two searched values were learning rate and weight decay. Other architecture and training settings came from each model's configuration. Grid search used the two endpoint values in each dimension, creating four combinations. Random search sampled each value uniformly in logarithmic space between those endpoints. This gives equal probability to equal intervals on a log scale.
+
+The implementation saves each trial's configuration, split, checkpoint, history and summary, along with a CSV of parameters, accuracy and time. The training function is shared with full training. Search logic is in \path{src/training/tuner.py}; comparison and full retraining are in \path{run_tuned.py}.
+
+\clearpage
+\subsection{Search spaces and ten-epoch trial results}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{.23\linewidth}p{.33\linewidth}p{.33\linewidth}@{}}
+\textbf{Parameter} & \textbf{Scratch CNN} & \textbf{ResNet-18}\\
+\hline
+Grid learning rates & 0.0005, 0.001 & 0.0001, 0.0003\\
+Grid weight decay & 0.001, 0.01 & 0.0001, 0.001\\
+Random learning rates & Log-uniform 0.0005--0.001 & Log-uniform 0.0001--0.0003\\
+Random weight decay & Log-uniform 0.001--0.01 & Log-uniform 0.0001--0.001\\
+Batch size & 32 & 32\\
+Trials per method & 4 & 4\\
+Epochs per trial & 10 & 10\\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/classification/search_trials.png}
+\caption{Best validation accuracy reached within each ten-epoch trial. Trial numbers identify positions within each method; paired bars do not imply matching hyperparameters. The panels use different vertical scales.}
+\label{fig:search-trials}
+\end{figure}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}llrrr@{}}
+\textbf{Architecture} & \textbf{Method} & \textbf{Trials} & \textbf{Best val.} & \textbf{Total seconds}\\
+\hline
+Scratch CNN & Grid & 4 & 3.77\% & 1,027.45\\
+Scratch CNN & Random & 4 & 4.69\% & 689.02\\
+ResNet-18 & Grid & 4 & 71.17\% & 681.22\\
+ResNet-18 & Random & 4 & 72.17\% & 687.19\\
+\hline
+\end{tabular}
+\end{center}
+
+Random search found the higher short-trial score for both models. The scratch grid runtime includes a first trial lasting 514.41 seconds, whereas its other trials took about 170--171 seconds each. The saved durations establish this timing difference but do not establish its cause. We therefore report it without claiming that grid search is inherently slower.
+
+The scratch trial scores are much lower than its full-run validation accuracy. Each short trial uses a ten-epoch cosine schedule, which reaches low learning rates much sooner than the 100-epoch schedule. Short searches may favor configurations that learn quickly and provide an imperfect ranking of configurations that need longer training.
+
+\clearpage
+\subsection{Winning configurations and full retraining}
+For each architecture we selected the search method with the highest validation score, then trained its winning configuration for the full model-specific budget. Both winners came from random search. The candidate settings below are rounded for presentation; saved configurations retain the full precision.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lrr@{}}
+\textbf{Winning setting} & \textbf{Scratch CNN} & \textbf{ResNet-18}\\
+\hline
+Learning rate & 0.000581817 & 0.000191309\\
+Weight decay & 0.003201513 & 0.000107593\\
+Batch size & 32 & 32\\
+Maximum training epochs & 100 & 50\\
+\hline
+\end{tabular}
+\end{center}
+
+The full scratch candidate retained the residual architecture, mixed batches, dropout, label smoothing and gentler crops. The transfer candidate fine-tuned the same pretrained ResNet-18 architecture. Both reused the original training/validation split. Validation accuracy then determined whether the candidate should replace the earlier full-run checkpoint.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lrrr@{}}
+\textbf{Model} & \textbf{Earlier full run} & \textbf{Tuned full run} & \textbf{Change (pp)}\\
+\hline
+Scratch CNN & 30.68\% & 29.59\% & $-1.09$\\
+ResNet-18 & 74.02\% & 73.51\% & $-0.50$\\
+\hline
+\end{tabular}
+\end{center}
+
+Neither retrained candidate improved on the corresponding earlier run. We therefore retained the scratch checkpoint in \path{outputs/mix001/best_model.pt} and the transfer checkpoint in \path{outputs/resnet18_50/best_model.pt}. The selection record is stored in \path{outputs/tuned/selection.json}. Model selection used validation performance, with the official test set reserved for the resulting comparison.
+
+\subsection{Interpreting the search outcome}
+Tuning explores a defined budget and search space. It does not guarantee improvement over an existing configuration. Our four trials per method cover only a small part of the possible settings, and a ten-epoch comparison differs from training to convergence. These limits help explain why the short-trial winners did not become the final selected models.
+
+All trials used one split seed. This makes the comparisons traceable, but it does not estimate variation across repeated training runs. A validation difference of a fraction of a percentage point should therefore be interpreted as the result of these recorded runs. Establishing a robust improvement would require repeated runs or further independent validation.
+
+Random search found stronger candidates within the short budget, while the original settings remained stronger after full retraining. The saved trials preserve the evidence behind that choice. The next section evaluates the selected classifiers using test metrics and confusion matrices.
+\clearpage
+\section{Classification Evaluation and Comparison}
+\subsection{Evaluation protocol}
+We evaluate the selected scratch CNN and ResNet-18 on all 5,794 official test images across 200 species. Both use the same image order, label mapping, $224 \times 224$ center crops and ImageNet normalization. Models run in evaluation mode, which disables dropout and uses saved BatchNorm statistics. The predicted species is the class with the highest logit.
+
+Checkpoint selection uses validation accuracy. The test comparison then measures how well the selected checkpoints generalize. Saved predictions contain filenames, true labels and predicted labels, allowing scores and confusion counts to be checked independently.
+
+\subsection{Accuracy, precision, recall and F1}
+Accuracy is the fraction of test images assigned the correct species:
+\[
+\mathrm{Accuracy}=\frac{\mathrm{number\ of\ correct\ predictions}}
+{\mathrm{number\ of\ test\ images}}.
+\]
+For a particular species $c$, a true positive ($TP_c$) is an image correctly assigned to that species. A false positive ($FP_c$) is an image of another species predicted as $c$. A false negative ($FN_c$) is an image of $c$ predicted as something else. We calculate
+\[
+P_c=\frac{TP_c}{TP_c+FP_c},\qquad
+R_c=\frac{TP_c}{TP_c+FN_c},\qquad
+F1_c=\frac{2P_cR_c}{P_c+R_c}.
+\]
+
+Precision asks how many predictions of a species are correct. Recall asks how many actual examples of that species are recognized. F1 combines precision and recall through their harmonic mean, so it falls when either is low. The implementation assigns zero when a metric's denominator is zero.
+
+Our reported precision, recall and F1 are macro averages over the 200 species:
+\[
+P_{\mathrm{macro}}=\frac{1}{200}\sum_{c=1}^{200}P_c,\quad
+R_{\mathrm{macro}}=\frac{1}{200}\sum_{c=1}^{200}R_c,\quad
+F1_{\mathrm{macro}}=\frac{1}{200}\sum_{c=1}^{200}F1_c.
+\]
+Macro F1 averages the individual species F1 values. It is not computed by taking the harmonic mean of the two macro averages.
+
+\subsection{Why use several metrics?}
+Overall accuracy is easy to interpret but gives each image equal weight. Macro scores give each species equal weight, including species with fewer test examples. Recall exposes missed examples, while precision exposes incorrect assignments to a species. Reporting all four measures gives a broader view of classification performance.
+
+A confusion matrix records true species in rows and predicted species in columns. Diagonal entries are correct predictions. Off-diagonal entries show which species are confused and how many times. It helps locate specific weaknesses hidden by averages. Metric computation is implemented in \path{src/evaluation/metrics.py}.
+
+\clearpage
+\subsection{Final test results}
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}lrr@{}}
+\textbf{Measure} & \textbf{Scratch CNN} & \textbf{ResNet-18}\\
+\hline
+Best validation accuracy & 30.68\% & 74.02\%\\
+Correct test predictions & 1,746 & 4,178\\
+Incorrect test predictions & 4,048 & 1,616\\
+Test accuracy & 30.13\% & 72.11\%\\
+Macro precision & 30.53\% & 73.67\%\\
+Macro recall & 30.50\% & 72.31\%\\
+Macro F1 & 29.35\% & 72.15\%\\
+\hline
+\end{tabular}
+\end{center}
+
+ResNet-18 correctly classifies 2,432 more test images, improving accuracy by approximately 41.97 percentage points. Its higher macro scores show improvement across equally weighted species as well as across individual images. Its 72.11\% test accuracy is close to the 74.02\% validation accuracy, although both scores remain far below its near-perfect training accuracy.
+
+The scratch model's macro F1 is below its macro precision and recall. This reflects the distribution of precision and recall across species and the averaging procedure. A single aggregate score cannot identify which species drive the errors, so we examine the confusion matrices.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/classification/test_confusion_matrices.png}
+\caption{Test confusion matrices with the same color scale and species-ID ordering. Each cell is an image count. The clearer diagonal for ResNet-18 indicates more correct predictions. Species IDs follow the saved label mapping.}
+\label{fig:test-confusion}
+\end{figure}
+
+The full matrices contain $200 \times 200$ cells. The compact view shows the overall distribution of errors; the next page lists specific high-count confusions. Most cells contain small counts, while larger diagonal values indicate species recognized consistently.
+
+Across the test set, both models are correct on 1,572 images and both are wrong on 1,442. ResNet-18 alone is correct on 2,606 images, while the scratch CNN alone is correct on 174. These counts show that the stronger model still makes some errors on images the scratch model handles correctly. We use these four categories to select examples and later inspect Grad-CAM heatmaps.
+
+\clearpage
+\subsection{Frequently confused species and example predictions}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lp{.27\linewidth}p{.29\linewidth}r@{}}
+\textbf{Model} & \textbf{True species} & \textbf{Predicted species} & \textbf{Count}\\
+\hline
+Scratch & Horned Grebe & Eared Grebe & 13\\
+Scratch & White necked Raven & Common Raven & 11\\
+Scratch & Nighthawk & Cactus Wren & 10\\
+ResNet-18 & Caspian Tern & Elegant Tern & 21\\
+ResNet-18 & Least Flycatcher & Yellow bellied Flycatcher & 11\\
+ResNet-18 & California Gull & Western Gull & 10\\
+\hline
+\end{tabular}
+\end{center}
+These are three of the highest-count directed errors for each model. A row counts images of the true species predicted as the other species. It does not combine errors in the reverse direction. Related groups such as terns, gulls and flycatchers occur among ResNet-18's confusions. Establishing which visual cues caused a particular error requires inspecting the image and the model's response.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.94\linewidth]{figures/classification/classification_examples.png}
+\caption{One saved example from each prediction category. The upper row shows both models correct and only ResNet-18 correct. The lower row shows only the scratch CNN correct and both models wrong. Images use the evaluation crop.}
+\label{fig:classification-examples}
+\end{figure}
+
+The examples connect the numerical comparison to individual decisions. Correct predictions show useful recognition, while disagreements reveal different learned decision boundaries. A plausible species name does not establish a correct prediction; each output is compared against the supplied label. The explainability section examines highlighted regions for these same categories.
+\clearpage
+\section{Grad-CAM and Explainability}
+\subsection{What a heatmap explains}
+A predicted species and a confidence score provide little information about the image regions that influenced the decision. Gradient-weighted Class Activation Mapping (Grad-CAM) uses the gradient of a chosen class score to weight spatial feature maps. The weighted combination produces a coarse map of regions supporting that score. We use the method introduced by \href{https://arxiv.org/abs/1610.02391}{Selvaraju et al., Grad-CAM} to inspect both selected classifiers.
+
+For each saved example, we explain the species predicted by that model. An incorrect prediction therefore has a heatmap for the incorrect class. The two classifiers may be explaining different class scores for the same photograph.
+
+\subsection{How our implementation computes the map}
+Let $A^k_{ij}$ denote channel $k$ of the chosen layer's feature map at spatial position $(i,j)$, and let $s_c$ be the model logit for class $c$. The average gradient gives one channel weight:
+\[
+\alpha_k^c=\frac{1}{Z}\sum_i\sum_j
+\frac{\partial s_c}{\partial A^k_{ij}},
+\qquad
+L^c=\mathrm{ReLU}\left(\sum_k\alpha_k^c A^k\right).
+\]
+Here $Z$ is the number of spatial positions. Averaging gradients summarizes how sensitive the class score is to each channel. The weighted sum combines activations, and ReLU retains positive support.
+
+The implementation captures activations with a forward hook and their gradients during backpropagation. The target is the final residual block of the scratch encoder or the last block of ResNet-18's fourth stage. Each supplies a $7 \times 7$ spatial map. We resize the resulting map to $224 \times 224$ with bilinear interpolation, divide by its maximum when positive, and overlay it on the input crop.
+
+Yellow indicates the strongest positive support within that map. Every map is normalized independently, so identical colors across models do not imply equal gradient magnitude or equal confidence. The overlay is strongest where the map is largest. A zero map is marked as having no positive activation.
+
+\subsection{Example selection and interpretation}
+The comparison script divides the test predictions into four categories and samples three distinct species within each category using a fixed random seed. The following pages show the first saved example from each group. Complete grids contain three examples per group in \path{outputs/gradcam/}.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lr@{\qquad}lr@{}}
+\textbf{Category} & \textbf{Images} & \textbf{Category} & \textbf{Images}\\
+\hline
+Both correct & 1,572 & Only ResNet-18 correct & 2,606\\
+Only scratch correct & 174 & Both incorrect & 1,442\\
+\hline
+\end{tabular}
+\end{center}
+
+The map is spatially coarse because it begins with 49 positions. A bright region can overlap the bird, its surroundings or both. It is a diagnostic visualization of model sensitivity, not a segmentation annotation. These examples support qualitative observations about individual decisions; they do not measure localization accuracy across the dataset.
+
+\clearpage
+\subsection{Correct predictions and a ResNet-18 advantage}
+\begin{figure}[h]
+\centering
+\includegraphics[trim=0 566.035bp 0 0,clip,width=\linewidth]{figures/gradcam/both_correct.png}
+\caption{Both models correctly predict Gadwall. The columns show the evaluation crop, scratch overlay and ResNet-18 overlay. This is the first row of the saved both-correct grid.}
+\label{fig:cam-correct}
+\end{figure}
+
+For the Gadwall, the scratch model concentrates strong support near the lower-right body edge and its reflection in the water. ResNet-18 spreads support across the lower body and the reflected region. Both predictions are correct, but neither map is confined to the bird's head or plumage alone. The image contains a prominent reflection, which makes surrounding appearance relevant to this particular visualization.
+
+A correct label can coexist with support on the background. The example raises a question about reliance on context, but the heatmap alone cannot establish whether removing the reflection would change the class. Testing that would require a controlled intervention on the input.
+
+\begin{figure}[h]
+\centering
+\includegraphics[trim=0 566.035bp 0 0,clip,width=\linewidth]{figures/gradcam/resnet_only.png}
+\caption{Tree Swallow. The scratch model predicts Cerulean Warbler, while ResNet-18 predicts the correct species. Each overlay explains its own predicted class.}
+\label{fig:cam-resnet}
+\end{figure}
+
+For the Tree Swallow, the scratch model's strongest patch lies around the head and adjacent background. ResNet-18 highlights a broader region spanning the head and upper body. Its correct decision is consistent with support on bird appearance, whereas the scratch decision confuses the species despite some overlap with the bird.
+
+The visible contrast suggests differences in the spatial evidence available to the two classifiers. The map does not identify a specific feather pattern as the cause, and stronger-looking color does not mean a more confident model because the scales are independent.
+
+\clearpage
+\subsection{A scratch-model success and a shared failure}
+\begin{figure}[h]
+\centering
+\includegraphics[trim=0 566.035bp 0 0,clip,width=\linewidth]{figures/gradcam/scratch_only.png}
+\caption{Forsters Tern. The scratch model is correct, while ResNet-18 predicts Common Tern. Both maps overlap the bird's body.}
+\label{fig:cam-scratch}
+\end{figure}
+
+For the tern, the scratch heatmap concentrates around the body and wing area. ResNet-18 highlights much of the body along with the surrounding ground. Its prediction belongs to a visually similar tern category. This shows that highlighting the bird can accompany an incorrect fine-grained decision. Localization and species discrimination are separate aspects of the result.
+
+ResNet-18 has much higher overall test accuracy, yet 174 images fall in the scratch-only-correct category. The example illustrates why model quality is assessed across the test set rather than through a single successful image.
+
+\begin{figure}[h]
+\centering
+\includegraphics[trim=0 566.035bp 0 0,clip,width=\linewidth]{figures/gradcam/both_wrong.png}
+\caption{Horned Puffin. The scratch model predicts Rhinoceros Auklet and ResNet-18 predicts Pigeon Guillemot. The two maps support different incorrect classes.}
+\label{fig:cam-wrong}
+\end{figure}
+
+In the puffin image, the scratch model places its strongest support on the water below the bird. ResNet-18 highlights the central body and nearby splashing water, yet also predicts the wrong species. The bird is moving and its body is partly obscured by water. These conditions may complicate recognition, while the coarse maps do not isolate the small facial details that distinguish the supplied species.
+
+\subsection{What the comparison adds}
+The examples show bird-related and contextual support in both correct and incorrect decisions. The saved heatmaps complement aggregate accuracy by showing which spatial regions support each model's chosen class.
+\clearpage
+\section{Classification Benchmarking and Encoder Selection}
+\subsection{Published reference and comparison protocol}
+Our benchmark uses the ResNet-18 results in Table 9 of \href{https://arxiv.org/pdf/2103.13559#page=8}{Cao and Wu, Rethinking Self-Supervised Learning: Small is Beautiful}. We compare their randomly initialized and ImageNet-supervised rows with our two selected classifiers. The reported measure is classification accuracy on CUB-200-2011's official test split.
+
+The published values are taken from the paper. Our scores are computed from the saved test predictions. The benchmark script checks image counts, species mappings and agreement between predictions and recorded accuracy before producing the comparison.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{.43\linewidth}p{.27\linewidth}r@{}}
+\textbf{Model} & \textbf{Initialization} & \textbf{Test accuracy}\\
+\hline
+Our residual CNN & Random & 30.13\%\\
+Published ResNet-18 & Random & 72.10\%\\
+Our ResNet-18 & ImageNet supervised & 72.11\%\\
+Published ResNet-18 & ImageNet supervised & 76.20\%\\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.86\linewidth]{figures/classification/accuracy_benchmark.png}
+\caption{Saved classification benchmark. The initialization groups organize the comparison. Our custom scratch architecture differs from the published ResNet-18.}
+\label{fig:classifier-benchmark}
+\end{figure}
+
+Our scratch model falls 41.97 percentage points below the published result trained from random weights. Our pretrained ResNet-18 falls 4.09 points below the paper's corresponding ImageNet result.
+
+\subsection{Differences that affect interpretation}
+The paper lists 5,994 CUB training images. Our optimization subset contains 4,800 after duplicate removal and validation splitting. Its random-initialization result uses more than 800 training epochs. Its supervised ImageNet protocol uses 120 epochs, SGD and batch size 64. Our scratch run completes 90 epochs and our transfer run 29, both using AdamW and batch size 32.
+
+The shared test dataset and metric provide a reference for performance, while architecture, training data allocation and schedules differ. The benchmark therefore establishes a performance gap without isolating its cause. These settings and the source location are recorded in \path{benchmarks/references.json} and \path{outputs/benchmarking/comparison.csv}.
+
+\clearpage
+\subsection{Selecting the official visual encoder}
+Our selection compares models trained within this project using the same validation split. The selected scratch model reaches 30.68\% validation accuracy, while ResNet-18 reaches 74.02\%. Full retraining of the search winners produces 29.59\% and 73.51\%, respectively. We therefore select the original ResNet-18 run's epoch-19 checkpoint as the visual encoder for the next tasks.
+
+This choice is based on validation accuracy. The published reference supplies external context, and the official test result measures the chosen model's generalization. The strongest classifier in our experiments is a practical starting point for downstream visual features, whose usefulness is then assessed through colorization and captioning.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}p{.33\linewidth}p{.60\linewidth}@{}}
+\textbf{Selected property} & \textbf{Value or use}\\
+\hline
+Backbone & ResNet-18, fine-tuned on CUB\\
+Selected epoch & 19\\
+Validation accuracy & 74.02\%\\
+Test accuracy & 72.11\%\\
+Spatial features & $512 \times 7 \times 7$ per image\\
+Pooled features & 512 values per image\\
+Classification checkpoint & \path{outputs/resnet18_50/best_model.pt}\\
+Encoder export & \path{outputs/resnet18_50/encoder.pt}\\
+Shared loader & \path{src/models/shared_encoder.py}\\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{How the encoder is shared}
+The classification checkpoint includes the bird-species head. The exported encoder contains the selected backbone weights. When loaded for generative tasks, the shared loader replaces the unused classification head with an identity operation. Callers can obtain spatial maps directly, retaining the layout needed for upsampling or attention, or obtain pooled feature vectors.
+
+The loader checks the export's SHA-256 digest against the pinned value. This ties the downstream models to a specific saved set of encoder weights and detects an unexpected replacement. Colorization and captioning each construct their own model instance from that export.
+
+In colorization, we first freeze the backbone and train an RGB decoder. We later unfreeze ResNet stages 3 and 4 in the colorization model to adapt them for reconstruction. The selected classifier export remains the starting artifact for that task. Captioning keeps the original selected encoder frozen and learns the word embeddings, attention and LSTM decoder.
+
+\subsection{Transition to generative tasks}
+Classification provides evidence that the encoder captures useful bird information. Colorization must preserve spatial detail and infer plausible appearance, while captioning must connect visual regions with language. Their losses, outputs and evaluation metrics consequently differ from classification. The following sections examine those task-specific architectures and assess whether the reused visual representation supports them.
+\clearpage
+\section{Colorization Architecture}
+\subsection{From grayscale to a color reconstruction}
+Our colorization model predicts an RGB image from a grayscale photograph. During training, the grayscale input and original RGB target come from the same crop. The target supplies the colors used to calculate reconstruction error. At inference, the model receives only the grayscale input and uses the patterns learned during training to infer colors.
+
+Grayscale represents brightness while discarding much of the information that distinguishes hues. Different original colors can produce similar grayscale values, so the model must resolve ambiguity using visual context. A bird's appearance and its surroundings provide clues, but they cannot guarantee recovery of the original colors. The task is therefore evaluated through both reconstruction metrics and visual examples.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.53\linewidth]{figures/colorization/training_pairs.png}
+\caption{Actual grayscale/RGB training pairs from the data loader. Each grayscale crop is spatially aligned with its RGB target. The three rows show different examples.}
+\label{fig:color-pairs}
+\end{figure}
+
+\subsection{Reusing the selected encoder}
+The input has shape $3 \times 224 \times 224$: three copies of the grayscale channel match the expected input. The model applies ImageNet normalization internally and runs a copy of the selected CUB encoder. It keeps the spatial maps and intermediate features needed by the decoder.
+
+The final encoder output is $512 \times 7 \times 7$. Four earlier maps from the stem and stages 1--3 preserve information at higher spatial resolutions. The decoder adds these maps to its upsampled features. See \path{src/models/colorization.py} for the model and \path{src/models/classifier.py} for encoder feature extraction.
+
+\clearpage
+\subsection{The encoder-decoder workflow}
+\begin{figure}[h]
+\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(160,53)
+\put(0,37){\color{Blue}\framebox(47,14){\parbox{43mm}{\centering\sffamily\small Grayscale crop\\$3 \times 224 \times 224$}}}
+\put(47,44){\vector(1,0){9}}
+\put(56,37){\color{Blue}\framebox(48,14){\parbox{44mm}{\centering\sffamily\small Normalize + ResNet-18\\$512 \times 7 \times 7$}}}
+\put(104,44){\vector(1,0){9}}
+\put(113,37){\color{Blue}\framebox(47,14){\parbox{43mm}{\centering\sffamily\small Upsampling decoder\\Five spatial stages}}}
+\put(136,37){\vector(0,-1){12}}
+\put(113,10){\color{Navy}\framebox(47,15){\parbox{43mm}{\centering\sffamily\small $1 \times 1$ conv + sigmoid\\RGB $3 \times 224 \times 224$}}}
+\put(80,37){\line(0,-1){20}}
+\put(80,17){\line(1,0){30}}
+\put(110,17){\line(0,1){22}}
+\put(110,39){\vector(1,0){3}}
+\put(2,9){\parbox{72mm}{\raggedright\sffamily\small\color{Slate}Four earlier encoder maps supply additive skip connections inside the decoder.}}
+\end{picture}
+\caption{The colorization pipeline. The decoder increases spatial resolution and combines intermediate encoder features before predicting three RGB channels.}
+\label{fig:color-architecture}
+\end{figure}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lp{.32\linewidth}p{.40\linewidth}@{}}
+\textbf{Decoder stage} & \textbf{Output shape} & \textbf{Encoder skip added}\\
+\hline
+Start & $512 \times 7 \times 7$ & Final encoder features\\
+Upsample 1 & $256 \times 14 \times 14$ & Stage 3, same shape\\
+Upsample 2 & $128 \times 28 \times 28$ & Stage 2, same shape\\
+Upsample 3 & $64 \times 56 \times 56$ & Stage 1, same shape\\
+Upsample 4 & $32 \times 112 \times 112$ & Stem, projected from 64 to 32 channels\\
+Upsample 5 & $16 \times 224 \times 224$ & No skip at this stage\\
+RGB output & $3 \times 224 \times 224$ & $1 \times 1$ convolution and sigmoid\\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Upsampling and skip connections}
+Each decoder block first doubles width and height using bilinear upsampling. A learned $3 \times 3$ convolution with padding 1 then changes the channel count while retaining that spatial size. Batch normalization and ReLU follow. Repeating this operation five times increases resolution from $7 \times 7$ to $224 \times 224$.
+
+After each of the first four blocks, we add the matching encoder feature map element by element. The stem skip needs a $1 \times 1$ convolution to reduce its 64 channels to 32 before addition. The other three skip maps already match their decoder outputs. These additions give the decoder access to earlier spatial detail while it reconstructs the image.
+
+\subsection{Output and trainable components}
+The final $1 \times 1$ convolution maps 16 feature channels to red, green and blue predictions. Sigmoid restricts each output value to $[0,1]$, matching the RGB target scale. The network predicts the complete RGB reconstruction.
+
+We first freeze the encoder and train the decoder. A second phase adapts the last two encoder stages together with the decoder. Earlier encoder stages retain fixed weights and BatchNorm statistics. The following section explains the reconstruction loss, optimizer, learning rates, early stopping and results of both training phases.
+\clearpage
+\section{Colorization Training and Fine-Tuning}
+\subsection{The reconstruction objective}
+Training compares each predicted RGB image with the original RGB crop. Both are tensors in $[0,1]$. We optimize a weighted combination of mean absolute error (MAE) and structural dissimilarity:
+\[
+L=0.8\,L_{\mathrm{MAE}}+0.2\,(1-\mathrm{SSIM}),
+\qquad
+L_{\mathrm{MAE}}=\frac{1}{N}\sum_{n=1}^{N}|\hat{x}_n-x_n|.
+\]
+Here $\hat{x}$ is the prediction, $x$ is the target, and $N$ counts all batch pixels and RGB channels. MAE penalizes differences in individual color values. SSIM measures local similarity in brightness, contrast and structure. Subtracting SSIM from one converts similarity into a quantity to minimize.
+
+The coefficients specify the contribution of each numerical term. They do not guarantee an 80/20 division of the gradients or visual quality. The implementation computes RGB SSIM using an $11 \times 11$ Gaussian window with standard deviation 1.5 pixels, averages valid windows and channels, and combines it with MAE. The loss is implemented in \path{src/training/colorization_loss.py}.
+
+\subsection{Stage 1 -- train the decoder}
+We load the selected ResNet-18 encoder and freeze its weights and BatchNorm statistics. Only the decoder parameters receive optimizer updates. This lets the newly initialized upsampling layers learn to use the existing feature representation.
+
+The run uses 4,800 training pairs and 1,193 validation pairs, batch size 16 and seed 42. The encoder receives normalized grayscale inputs, while the RGB targets retain their pixel scale. Random training crops provide variation. Center crops make validation consistent across epochs.
+
+AdamW starts with learning rate 0.0003 and weight decay 0.0001. Cosine decay gradually reduces the learning rate over the configured maximum of 50 epochs. After each epoch, we calculate validation loss without gradient updates and save the checkpoint whenever that loss improves.
+
+The decoder run completes 35 epochs. Its best validation loss is 0.055110 at epoch 25. Ten subsequent epochs fail to improve it, triggering early stopping with patience 10. The selected checkpoint supplies the starting weights for fine-tuning.
+
+\subsection{Stage 2 -- adapt the final encoder stages}
+We load the complete epoch-25 colorization checkpoint, including its trained decoder. We then unfreeze ResNet stages 3 and 4 while leaving the stem and stages 1 and 2 frozen. Earlier BatchNorm modules remain in evaluation mode, while the unfrozen stages use training mode during optimization.
+
+The encoder learning rate is 0.00001 and the decoder rate is 0.0001. Separate optimizer groups allow the pretrained representation to change more slowly than the decoder. This stage gives the deeper features some capacity to adapt to reconstruction while retaining fixed earlier features. Fine-tuning uses the same image split, loss and batch size.
+
+\clearpage
+\subsection{Settings and recorded outcomes}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{.39\linewidth}rr@{}}
+\textbf{Setting or outcome} & \textbf{Decoder stage} & \textbf{Fine-tuning stage}\\
+\hline
+Maximum epochs & 50 & 30\\
+Completed epochs & 35 & 11\\
+Best epoch within stage & 25 & 4\\
+Batch size & 16 & 16\\
+Decoder learning rate & 0.0003 & 0.0001\\
+Trainable encoder learning rate & Frozen & 0.00001\\
+AdamW weight decay & 0.0001 & 0.0001\\
+Early stopping patience & 10 & 7\\
+Best validation combined loss & 0.055110 & 0.054461\\
+\hline
+\end{tabular}
+\end{center}
+
+Fine-tuning reaches its lowest validation loss at epoch 4 and stops after epoch 11, following seven epochs without an improvement. Its selected loss is about 1.18\% lower than the best decoder-stage loss. Epoch numbers restart for this stage, so fine-tuning epoch 4 follows initialization from decoder epoch 25.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.85\linewidth]{figures/colorization/training_stages.png}
+\caption{Training and validation combined loss in both stages. Dashed lines mark the selected checkpoints. Each panel uses its own vertical scale, and epoch numbering restarts for fine-tuning.}
+\label{fig:color-training}
+\end{figure}
+
+\subsection{Interpreting the learning curves}
+Decoder training substantially lowers reconstruction loss before its validation curve levels off. During fine-tuning, training loss continues falling while validation fluctuates and stops improving after epoch 4. The checkpoint rule preserves that best validation result instead of the final epoch's weights.
+
+Training and validation see different crops, and BatchNorm behaves differently in training and evaluation modes. Their losses can therefore differ even when computed with the same objective. Lower combined validation loss supports the fine-tuned checkpoint selection. The following evaluation section examines MAE, PSNR, SSIM and actual predictions to assess the size and visual effect of the improvement.
+
+\subsection{Tracking and saved checkpoints}
+The loop in \path{src/training/colorization.py} saves checkpoints, histories and previews, and logs metrics to MLflow. CUDA training uses mixed precision and gradient scaling. SSIM runs in float32. Settings are stored in the two colorization YAML files under \path{configs/}.
+
+\begingroup\raggedright
+Saved runs: \path{outputs/colorization/decoder/} and \path{outputs/colorization/finetune/}.\par
+\endgroup
+\clearpage
+\section{Colorization Evaluation and Visual Analysis}
+\subsection{Test protocol and error metrics}
+We evaluate the grayscale baseline, frozen-encoder model and fine-tuned model on the same 5,794 official test images. Each RGB image is resized and center-cropped to $224 \times 224$ pixels, then converted to three-channel grayscale for input. The target is the aligned RGB crop. Model outputs and targets are compared as floating-point values in $[0,1]$.
+
+The baseline treats the grayscale input itself as the RGB prediction. It measures how much reconstruction quality is available from brightness information alone. Both learned models use their best validation-loss checkpoints.
+
+MAE averages absolute pixel differences over RGB channels and spatial positions:
+\[
+\mathrm{MAE}=\frac{1}{N}\sum_{n=1}^{N}|\hat{x}_n-x_n|.
+\]
+Lower MAE indicates closer RGB values. An MAE of 0.04916 corresponds to an average absolute difference of about 12.54 intensity levels on a 0--255 scale, averaged across channels and pixels.
+
+Peak signal-to-noise ratio (PSNR) uses mean squared error (MSE). With the maximum possible pixel value set to 1, it is
+\[
+\mathrm{MSE}=\frac{1}{N}\sum_{n=1}^{N}(\hat{x}_n-x_n)^2,\qquad
+\mathrm{PSNR}=10\log_{10}\left(\frac{1}{\mathrm{MSE}}\right).
+\]
+Higher PSNR indicates smaller squared reconstruction error. Our evaluator calculates PSNR separately for each image and averages the resulting decibel values across the test set.
+
+Structural similarity (SSIM), introduced by \href{https://ece.uwaterloo.ca/~z70wang/publications/ssim.html}{Wang et al.}, compares local brightness, contrast and structure. Our implementation uses
+\[
+\mathrm{SSIM}(x,y)=
+\frac{(2\mu_x\mu_y+C_1)(2\sigma_{xy}+C_2)}
+{(\mu_x^2+\mu_y^2+C_1)(\sigma_x^2+\sigma_y^2+C_2)}.
+\]
+The means, variances and covariance are calculated within an $11 \times 11$ Gaussian window. For values in $[0,1]$, we use $C_1=0.01^2$ and $C_2=0.03^2$. We average valid windows, RGB channels and images. Higher SSIM indicates closer local structure, with identical images scoring 1.
+
+\subsection{Recorded test scores}
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lrrr@{}}
+\textbf{Version} & \textbf{MAE $\downarrow$} & \textbf{PSNR (dB) $\uparrow$} & \textbf{SSIM $\uparrow$}\\
+\hline
+Grayscale baseline & 0.05786 & 22.95 & 0.93214\\
+Frozen encoder & 0.04962 & 23.85 & 0.91983\\
+Fine-tuned & 0.04916 & 23.90 & 0.92017\\
+\hline
+\end{tabular}
+\end{center}
+Fine-tuning improves all three metrics over the frozen model, although the gains are small. The grayscale baseline retains the highest SSIM despite larger pixel error. It preserves much of the original brightness and spatial structure, while predicted RGB values can introduce local differences. These metrics emphasize different properties, so we also inspect the reconstructed images.
+
+\clearpage
+\subsection{Best and worst examples}
+We rank test images by the fine-tuned model's MAE. The saved grids contain the five lowest-error images, the five highest-error images and five random examples drawn outside those extremes with seed 42. The figures below show the first example from each extreme. A low whole-image error can favor images whose original colors are already close to grayscale.
+
+\begin{figure}[h]
+\centering
+\includegraphics[trim=0 783.068bp 0 0,clip,width=.92\linewidth]{figures/colorization/test_best.png}
+\caption{Lowest fine-tuned MAE example, test index 4103. The columns show grayscale input, frozen prediction, fine-tuned prediction and original RGB.}
+\label{fig:color-best}
+\end{figure}
+The bird and background in this example have mostly neutral tones. Both models preserve the broad appearance, but they miss the original orange-red bill. The fine-tuned MAE is 0.0104, compared with 0.0091 for the frozen model. Selection as the best fine-tuned example therefore does not imply that fine-tuning wins on every individual image.
+
+The small colored bill occupies few pixels. Its error can contribute little to the whole-image average even though it is visually distinctive. This illustrates a limitation of using pixel error as the sole measure of successful bird colorization.
+
+\begin{figure}[h]
+\centering
+\includegraphics[trim=0 783.068bp 0 0,clip,width=.92\linewidth]{figures/colorization/test_worst.png}
+\caption{Highest fine-tuned MAE example, test index 1126. The original contains bright plumage and a saturated blue background that both models reconstruct with muted colors.}
+\label{fig:color-worst}
+\end{figure}
+Here the target has vivid red-orange plumage and a blue background. Both models predict much duller colors. Fine-tuning reduces MAE from 0.2203 to 0.2109, but the reconstruction still differs substantially from the original. A large colored background contributes many pixels to the error, alongside the missed plumage colors.
+
+Together, the examples show why a numerical improvement can coexist with visible weaknesses. The model handles near-neutral scenes more easily and struggles to recover saturated hues from ambiguous grayscale evidence.
+
+\clearpage
+\subsection{Random examples and typical behavior}
+\begin{figure}[h]
+\centering
+\includegraphics[trim=0 588.051bp 0 0,clip,width=\linewidth]{figures/colorization/test_random.png}
+\caption{The first two examples from the saved random grid, test indices 3373 and 4738. They were sampled outside the ten extreme images.}
+\label{fig:color-random}
+\end{figure}
+
+In the first example, both predictions add muted green and brown tones, but miss much of the orange plumage and the blue sky in the target. Fine-tuning slightly lowers MAE from 0.0800 to 0.0789. The change is modest compared with the visible difference from the original colors.
+
+In the second example, the fine-tuned model reduces the frozen model's yellow-green cast and lowers MAE from 0.0350 to 0.0299. This nearly matches the grayscale baseline's 0.0298, while the original has a small yellow crown patch that remains difficult to reconstruct. Improvement over a learned baseline can therefore still leave a prediction close to the grayscale error.
+
+\subsection{What the results support}
+The learned models reduce average RGB error and increase PSNR over leaving the input grayscale. Fine-tuning makes a small additional improvement. The visual comparisons reveal persistent desaturation and errors in distinctive plumage. They also show that performance depends on how much of the image is occupied by neutral tones, colorful backgrounds and small colored details.
+
+We select the fine-tuned model using validation combined loss and assess these results on the test set. Full-frame CLI predictions use resizing and padding to preserve image boundaries. The test scores above describe center-cropped inputs, so they characterize the evaluation pipeline used for all compared versions.
+
+\begingroup\raggedright
+Scores are saved in \path{outputs/colorization/evaluation/comparison.csv}. Complete grids are in \path{outputs/colorization/visualizations/}. Generation and ranking use \path{src/visualization/compare_colorization.py}. Metric aggregation uses \path{src/evaluation/colorization.py}.\par
+\endgroup
+\clearpage
+\section{Colorization Benchmarking}
+\subsection{External models and shared evaluation}
+We ran two pretrained colorizers from \href{https://github.com/richzhang/colorization}{Richard Zhang and colleagues' official repository}. ECCV16 corresponds to \textit{Colorful Image Colorization}. SIGGRAPH17 corresponds to \textit{Real-Time User-Guided Image Colorization with Learned Deep Priors}, which also supports automatic inference. We used both in automatic mode without user color hints or additional CUB training.
+
+All versions received grayscale inputs derived from the same 5,794 test crops. We used the same MAE, per-image PSNR and RGB SSIM calculations as in our model evaluation. The displayed external scores were measured locally in this project.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.84\linewidth]{figures/colorization/benchmark.png}
+\caption{Measured test results for our models and the two pretrained references. Lower MAE and higher PSNR and SSIM are better. Green marks the strongest score in each column.}
+\label{fig:color-benchmark}
+\end{figure}
+
+\subsection{Adapting the published models}
+The external models predict the two color channels of CIELAB, a color representation with a separate lightness channel. Our adapter computes CIELAB lightness from the grayscale input, resizes the input to $256 \times 256$ for their networks, and resizes the predicted color channels back to $224 \times 224$. It combines those channels with input lightness and converts the result to RGB for scoring.
+
+Our decoder predicts RGB directly at $224 \times 224$. These architecture and processing differences are part of the benchmark. Source code is pinned to a repository revision, and downloaded weights are verified with SHA-256. The implementation is in \path{src/evaluation/benchmark_colorization.py}.
+
+\subsection{Results and interpretation}
+Our fine-tuned model has lower MAE and higher PSNR than ECCV16, while ECCV16 has higher SSIM. SIGGRAPH17 leads all three measures, with MAE 0.04806, PSNR 23.92\,dB and SSIM 0.93557. Our corresponding scores are 0.04916, 23.90\,dB and 0.92017. The PSNR difference is approximately 0.016\,dB, while the SSIM gap is about 0.0154.
+
+The comparison shows competitive pixel reconstruction alongside weaker structural similarity. It does not establish equal visual quality, particularly given the muted plumage in our examples. Different training sources, objectives and output representations can influence the outcome. We retain our fine-tuned model based on validation selection and its improvements over our frozen-encoder version.
+
+\begingroup\raggedright
+Numeric results are saved in \path{outputs/colorization/benchmarking/comparison.csv}.\par
+\endgroup
+\clearpage
+\section{Captioning Architecture}
+\subsection{Connecting visual features to words}
+The captioning model describes an RGB bird image one word at a time. Its visual encoder summarizes the photograph, and its language decoder predicts a sequence of tokens. Our implementation combines the frozen CUB ResNet-18 with trainable word embeddings, additive attention and a long short-term memory (LSTM) decoder.
+
+The model receives an ImageNet-normalized $3 \times 224 \times 224$ RGB crop. Species labels are used earlier for encoder training. The caption decoder receives image features and previous words, with human descriptions supplying its training targets.
+
+\begin{figure}[h]
+\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(160,108)
+\put(0,93){\color{Blue}\framebox(72,13){\parbox{68mm}{\centering\sffamily\small RGB image\\Frozen ResNet-18 encoder}}}
+\put(36,93){\vector(0,-1){8}}
+\put(0,70){\color{Blue}\framebox(72,15){\parbox{68mm}{\centering\sffamily\small Spatial feature map $512 \times 7 \times 7$\\49 regions, each with 512 values}}}
+\put(36,70){\vector(0,-1){8}}
+\put(0,47){\color{Navy}\framebox(72,15){\parbox{68mm}{\centering\sffamily\small Additive attention\\512-value context vector}}}
+\put(88,70){\color{Blue}\framebox(72,15){\parbox{68mm}{\centering\sffamily\small Previous word ID\\256-value learned embedding}}}
+\put(124,70){\line(0,-1){39}}
+\put(36,47){\line(0,-1){16}}
+\put(36,31){\line(1,0){88}}
+\put(80,31){\vector(0,-1){7}}
+\put(44,9){\color{Navy}\framebox(72,15){\parbox{68mm}{\centering\sffamily\small Concatenate to 768 values\\LSTM with 512-value hidden state}}}
+\put(116,16){\vector(1,0){8}}
+\put(124,4){\color{Blue}\framebox(36,24){\parbox{32mm}{\centering\sffamily\small Dropout 0.5\\Linear layer\\3,674 logits\\Next token}}}
+\put(80,24){\line(0,1){30}}
+\put(80,54){\vector(-1,0){8}}
+\put(81,58){\parbox{72mm}{\sffamily\fontsize{8}{10}\selectfont\color{Slate}Previous hidden state\\guides attention at each step}}
+\end{picture}
+\caption{One decoding step. The LSTM receives an attended image summary and the previous word embedding. Its hidden state guides the attention calculation at the following step.}
+\label{fig:caption-architecture}
+\end{figure}
+
+\subsection{Frozen encoder and spatial features}
+The encoder produces $512 \times 7 \times 7$ features. Flattening the spatial dimensions gives 49 vectors of length 512. Their positions preserve coarse spatial organization. Each vector summarizes overlapping image regions, allowing attention to weight different areas as words are predicted.
+
+\texttt{CaptionEncoder} loads the selected epoch-19 encoder and disables its gradients. It keeps BatchNorm statistics fixed even when the parent model trains. Feature extraction runs without gradient recording. The caption decoder learns from these fixed representations.
+
+The complete architecture is implemented in \path{src/models/captioning.py}. Its configuration is in \path{configs/captioning.yaml}.
+
+\clearpage
+\subsection{Caption tokens and learned embeddings}
+Descriptions are cleaned, lowercased and tokenized before vocabulary lookup. Our vocabulary contains 3,674 entries, including \texttt{<pad>}, \texttt{<unk>}, \texttt{<start>} and \texttt{<end>}. It is built only from the training subset. Each word becomes an integer ID, while a learned embedding table maps that ID to a 256-value vector.
+
+The numerical IDs identify words. The embedding vectors are parameters that change during caption training, allowing words to acquire representations useful for predicting descriptions. The padding ID is assigned an all-zero embedding whose row receives no embedding gradient. A batch of token IDs with shape $B \times L$ becomes embeddings with shape $B \times L \times 256$.
+
+\subsection{Bahdanau additive attention}
+Attention calculates a relevance weight for each of the 49 feature positions using the decoder's previous hidden state. The mechanism follows the additive formulation associated with \href{https://arxiv.org/abs/1409.0473}{Bahdanau, Cho and Bengio}. Our implementation adapts it to spatial image features.
+
+Let $a_i$ be the 512-value image vector at position $i$, and $h_{t-1}$ the 512-value hidden state before decoding step $t$. Two learned linear projections map them into a 256-value attention space. Their sum passes through $\tanh$, then a learned linear layer produces a scalar score:
+\[
+e_{t,i}=v^\top\tanh(W_a a_i+b_a+W_h h_{t-1}).
+\]
+Softmax converts the 49 scores into nonnegative weights:
+\[
+\alpha_{t,i}=\frac{\exp(e_{t,i})}{\sum_{j=1}^{49}\exp(e_{t,j})},
+\qquad
+z_t=\sum_{i=1}^{49}\alpha_{t,i}a_i.
+\]
+The weights sum to 1 for each image and decoding step. The weighted sum $z_t$ is the 512-value context vector supplied to the LSTM. Attention can therefore change the visual summary as the sentence develops.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{.39\linewidth}p{.51\linewidth}@{}}
+\textbf{Attention quantity} & \textbf{Shape per image}\\
+\hline
+Spatial image vectors & $49 \times 512$\\
+Previous hidden state & 512 values\\
+Projected image and hidden features & 256 values per position\\
+Scores and softmax weights & 49 values\\
+Weighted context & 512 values\\
+\hline
+\end{tabular}
+\end{center}
+
+For an illustrative phrase such as \textit{black wings}, weights may shift toward regions useful for describing wings. The mechanism learns these weights through caption loss, with no manually supplied region labels. Interpreting an actual weight map would require examining the saved attention for that prediction.
+
+\clearpage
+\subsection{LSTM state and next-word prediction}
+The LSTM maintains two recurrent vectors. Its hidden state $h_t$ supplies the current representation used to predict words. Its cell state $c_t$ carries memory across decoding steps. Both have 512 values in our implementation. Learned gates regulate which information enters the cell, which existing information is retained, and what is exposed through the hidden state.
+
+Before the first word, we average the 49 image vectors to obtain a 512-value summary. A learned linear layer maps it to 1,024 values, which are split into the initial hidden and cell states. This lets the initial language state depend on the photograph.
+
+At step $t$, we concatenate the previous word's 256-value embedding with the 512-value context vector:
+\[
+u_t=[\,E(w_{t-1});z_t\,],
+\qquad
+(h_t,c_t)=\mathrm{LSTMCell}(u_t,(h_{t-1},c_{t-1})).
+\]
+The LSTM input therefore has 768 values. The updated hidden state passes through dropout with probability 0.5 during training. A linear layer then maps 512 values to 3,674 vocabulary logits. Softmax can convert those scores into next-token probabilities.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{.43\linewidth}r@{}}
+\textbf{Component} & \textbf{Recorded dimension}\\
+\hline
+Word embedding & 256\\
+Visual context & 512\\
+Concatenated LSTM input & 768\\
+LSTM hidden state & 512\\
+LSTM cell state & 512\\
+Vocabulary output & 3,674\\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{An illustrative sequence}
+Decoding begins with \texttt{<start>}. At each step, the decoder uses the previous word and recurrent state together with image attention to score the next token. For illustration, a sequence could develop as follows:
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}ll@{}}
+\textbf{Previous token} & \textbf{Next token}\\
+\hline
+\texttt{<start>} & this\\
+this & bird\\
+bird & has\\
+has & black\\
+black & wings\\
+wings & \texttt{<end>}\\
+\hline
+\end{tabular}
+\end{center}
+
+This sequence explains the process rather than representing an additional measured prediction. During teacher-forced training, the previous words come from the reference caption. During inference, they come from the generated sequence. Greedy decoding and beam search use the same trained decoder with different token-selection procedures. The model stops a completed sequence at \texttt{<end>} and uses a maximum decoding length to bound generation.
+
+\texttt{CaptionModel} combines the frozen encoder and trainable \texttt{CaptionDecoder}. The next section explains how the caption loss trains the embeddings, attention projections, state initialization, LSTM and vocabulary output layer.
+\clearpage
+\section{Captioning Training}
+\subsection{Teacher forcing and target alignment}
+Caption training teaches the decoder to predict the next reference token from the image and the preceding reference words. This procedure is called teacher forcing. The full encoded caption contains start and end markers. We feed all tokens except the final one and compare the outputs against all tokens except the first.
+
+For example, the input sequence \textit{<start> this bird has black wings} is paired with the target sequence \textit{this bird has black wings <end>}. Each target is shifted one position ahead of its corresponding input token.
+The recurrent state carries information from earlier steps, and attention supplies image context at each step. Teacher forcing provides a stable learning signal because the previous token comes from the reference caption. During independent generation, the decoder instead uses previously generated words. An error can then affect later predictions, so training loss alone cannot establish generated-caption quality.
+
+Training samples one of each image's ten references whenever that image is loaded. Validation loss uses its first reference consistently. Final caption evaluation compares generated descriptions against all ten references. We use 4,800 training images and 1,193 validation images, with seed 42.
+
+\subsection{Cross-entropy and padding}
+At each step, the output layer produces 3,674 logits. Cross-entropy applies log-softmax internally and penalizes low probability for the correct next token. For the non-padding target positions $\mathcal{T}$, the mean loss is
+\[
+L=-\frac{1}{|\mathcal{T}|}\sum_{t\in\mathcal{T}}
+\log p_\theta(w_t \mid w_{<t},I).
+\]
+Here $I$ is the image, $w_{<t}$ is the reference prefix and $\theta$ denotes the trainable caption parameters. Lower loss means the model assigns more probability to the reference next words under teacher forcing.
+
+Shorter captions are padded to match the longest sequence in a batch. The loss ignores targets with the padding ID, so those artificial positions do not contribute to learning. Epoch losses are weighted by the number of valid target tokens in each batch, giving each scored token equal weight.
+
+\subsection{Trainable parameters and optimization}
+The original ResNet-18 encoder stays frozen, including its BatchNorm statistics. AdamW updates the word embeddings, attention projections, image-based state initialization, LSTM and vocabulary output layer. The learning rate is fixed at 0.0003 with weight decay 0.01. This caption training run uses no learning-rate scheduler.
+
+Dropout with probability 0.5 is applied to the LSTM hidden output before vocabulary prediction during training. Gradient clipping limits the combined gradient norm of decoder parameters to 5.0 before each optimizer step. This controls unusually large gradients that can destabilize recurrent-network training. The implementation also checks loss and gradients for non-finite values.
+
+\clearpage
+\subsection{Training settings and recorded results}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lr@{\qquad}lr@{}}
+\textbf{Setting} & \textbf{Value} & \textbf{Setting} & \textbf{Value}\\
+\hline
+Batch size & 32 & Maximum epochs & 50\\
+Embedding size & 256 & Hidden-state size & 512\\
+Dropout & 0.5 & AdamW learning rate & 0.0003\\
+Weight decay & 0.01 & Gradient norm limit & 5.0\\
+Stopping patience & 7 & Selected epoch & 50\\
+\hline
+\end{tabular}
+\end{center}
+
+The run completes all 50 configured epochs. Its best validation loss occurs at epoch 50, so the early-stopping condition is never reached. The final training loss is 1.8794 and the selected validation loss is 2.4040.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.70\linewidth]{figures/captioning/training_curves.png}
+\caption{Caption cross-entropy per valid target token. Both curves decrease over the run, and epoch 50 gives the best validation loss within the configured budget.}
+\label{fig:caption-training}
+\end{figure}
+
+\subsection{Interpreting the learning curves}
+The steep early decrease shows that the decoder quickly learns useful word patterns and image-conditioned associations. Later improvements become smaller. Validation loss remains above training loss, indicating weaker prediction of held-out descriptions than of training references. Different reference sampling and training-mode dropout also affect the measurements.
+
+The best epoch is at the end of the available schedule. This establishes the strongest checkpoint observed within 50 epochs, while the benefit of additional training would require a further experiment. The recorded loss evaluates reference next-word prediction. Assessing caption correctness, fluency and repetition requires independent generation and the later metric and visual comparisons.
+
+\subsection{Checkpoint verification and experiment tracking}
+The best checkpoint stores decoder weights, vocabulary, configuration, epoch, loss and encoder identity. Reloading uses the verified encoder and saved vocabulary.
+
+Reloading the checkpoint reproduces validation loss 2.4039937266 exactly. MLflow records settings, losses, the selected epoch and checkpoint path.
+
+\begingroup\raggedright
+Settings are in \path{configs/captioning.yaml}. Training is implemented in \path{src/training/captioning.py}, with records saved under \path{outputs/captioning/}.\par
+\endgroup
+\clearpage
+\section{Caption Generation Methods}
+\subsection{Autoregressive generation}
+At inference, the model extracts image features, initializes its LSTM state and begins with \texttt{<start>}. Attention and the LSTM then produce next-token scores. The selected token becomes the input to the following step. This is autoregressive generation: earlier generated words influence later predictions.
+
+Our decoder blocks \texttt{<start>}, \texttt{<pad>} and \texttt{<unk>} as generated tokens. A sequence ends at \texttt{<end>} or the maximum of 30 decoding steps. Completed beams retain their scores while other candidates continue. Start and end markers are omitted from the returned text.
+
+\subsection{Greedy decoding and beam search}
+Greedy decoding keeps one sequence and chooses the highest-scoring available token at every step. It is straightforward and relatively fast, but a locally strong word can lead to a weaker complete sequence.
+
+Beam search keeps five candidate sequences per image. At each step, it considers their possible extensions, adds each token's log probability to its parent's score, and retains the five highest-scoring candidates. Each candidate carries its own hidden and cell states. The decoder reorders both states when candidate rankings change.
+
+Our implementation uses the cumulative score
+\[
+S(w_{1:T})=\sum_{t=1}^{T}\log p_\theta(w_t\mid w_{<t},I).
+\]
+It applies no length normalization or diversity penalty. The highest-scoring retained sequence supplies the output. A beam width of five explores more candidates, but it remains an approximate search and can favor short or common descriptions.
+
+\subsection{A small illustrative example}
+Suppose the first token is \textit{red} with probability 0.6 or \textit{bird} with 0.4. Greedy selects \textit{red}. If the next-step end probabilities are 0.4 and 0.9, the completed sequences score $0.6 \times 0.4=0.24$ and $0.4 \times 0.9=0.36$. Keeping both first words can recover the stronger \textit{bird <end>} candidate. These numbers are illustrative.
+
+\subsection{Actual predictions and implementation}
+For \path{bird_images/bird1.jpg}, our saved output contains:
+\begin{quote}
+\textbf{Greedy}\quad this bird has a black crown and a black bill
+
+\textbf{Beam search}\quad this bird has wings that are black and has a thick bill
+\end{quote}
+Both descriptions use the same checkpoint. Their wording differs because token selection follows different searches. The next section compares reference agreement and caption diversity across the test set.
+
+\begingroup\raggedright
+Generation is implemented in \path{src/generate_captions.py}. The CLI supports \texttt{predict --task caption}, with \texttt{--method greedy}, \texttt{beam} or \texttt{both}. Results print in the terminal and are saved to \path{outputs/captioning/prediction.json} by default.\par
+\endgroup
+\clearpage
+\section{Captioning Evaluation and Visual Analysis}
+\subsection{Protocol and text preparation}
+We generate one greedy caption and one five-beam caption for each of the 5,794 official test images. Both methods use the same epoch-50 checkpoint, image preprocessing and maximum of 30 decoding steps. Generation uses the image and previously generated words. The ten human-written descriptions for that image serve as evaluation references.
+
+Before scoring, we lowercase and tokenize both references and predictions with the project tokenizer, then join the tokens with spaces. This gives both methods the same text preparation. Scores use \texttt{pycocoevalcap} version 1.2, including its Java-based METEOR scorer. These choices matter when comparing scores obtained by other implementations.
+
+\subsection{BLEU-1 and BLEU-4}
+\href{https://aclanthology.org/P02-1040/}{BLEU (Papineni et al.)} measures matching word sequences, called $n$-grams. Modified precision limits the credit for repeated matches using reference counts. A brevity penalty reduces the score for outputs that are too short relative to the references. Corpus BLEU combines these counts across the evaluation set:
+\[
+\mathrm{BLEU}_N=\mathrm{BP}\,
+\exp\left(\frac{1}{N}\sum_{n=1}^{N}\log p_n\right).
+\]
+Here $p_n$ is clipped $n$-gram precision and BP is the brevity penalty. BLEU-1 uses individual words. BLEU-4 combines precisions for one-, two-, three- and four-word sequences. It therefore measures more than four-word matches alone.
+
+\subsection{ROUGE-L and METEOR}
+\href{https://aclanthology.org/W04-1013/}{ROUGE-L (Lin)} uses the longest common subsequence between a generated caption and a reference. A subsequence preserves word order while allowing gaps. Its precision/recall combination rewards words occurring in a similar order, even when they are separated by other words.
+
+\href{https://aclanthology.org/W05-0909/}{METEOR (Banerjee and Lavie)} aligns words using exact matching and linguistic relations such as stems and synonyms. It combines precision and recall with a penalty for fragmented alignments. This allows some valid wording variations to receive credit beyond exact phrase overlap.
+
+\subsection{CIDEr and score interpretation}
+\href{https://arxiv.org/abs/1411.5726}{CIDEr (Vedantam et al.)} assesses agreement with human descriptions using weighted $n$-gram representations. TF-IDF weighting reduces the importance of phrases common across many images and emphasizes more distinctive phrases. The toolkit compares generated and reference descriptions using these representations and aggregates agreement over images.
+
+Higher values are better for all five metrics, but their scales differ. BLEU, ROUGE-L and METEOR are reported here as raw values, while CIDEr uses the toolkit's score scale. CIDEr can exceed 1, as the individual examples demonstrate. None of these values is the percentage of images described correctly.
+
+Reference metrics assess agreement with supplied text. They can reward common phrases and penalize a correct description expressed differently. We therefore inspect the images and references alongside the scores and measure how often complete captions repeat.
+
+\clearpage
+\subsection{Greedy and beam-search comparison}
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}lrr@{}}
+\textbf{Measure} & \textbf{Greedy} & \textbf{Beam search}\\
+\hline
+BLEU-1 & 0.9130 & 0.9195\\
+BLEU-4 & 0.5076 & 0.6674\\
+ROUGE-L & 0.6249 & 0.7512\\
+METEOR & 0.3222 & 0.3982\\
+CIDEr & 0.4625 & 0.7824\\
+Distinct normalized captions & 1,037 & 116\\
+Occurrences of most common caption & 403 & 1,489\\
+\hline
+\end{tabular}
+\end{center}
+
+Beam search achieves the stronger reference score in every metric. Its BLEU-4 increases by approximately 0.1598, and CIDEr increases by about 0.3199. This suggests that exploring several likely continuations finds wording that agrees more closely with the CUB descriptions.
+
+The diversity counts reveal a different behavior. Beam search produces only 116 distinct sentences across 5,794 images, compared with 1,037 for greedy decoding. These are counts of complete captions after evaluation tokenization. They measure variation in wording, which should be interpreted together with correctness.
+
+\subsection{Repetition and generic descriptions}
+The most common beam caption is
+\begin{quote}
+this bird has wings that are brown and has a white belly
+\end{quote}
+It appears for 1,489 images, approximately 25.7\% of the test set. The most common greedy caption is
+\begin{quote}
+this bird has a brown crown a white belly and a brown back
+\end{quote}
+It appears for 403 images, approximately 7.0\% of the test set.
+
+Many CUB captions describe recurring colors and body parts. A high-probability template can therefore match some reference wording for many different photographs. Our beam search ranks candidates by cumulative log probability and applies no diversity penalty. Its stronger reference scores coexist with a pronounced tendency to reuse common sentences.
+
+These results support retaining beam search as the higher-scoring generation method while identifying repetition as a major limitation. They do not establish that each beam caption is more accurate than its greedy counterpart. Visual checking remains necessary, particularly for colors and small anatomical details.
+
+\subsection{Selecting examples for inspection}
+The visual analysis ranks images by mean greedy and beam per-image CIDEr. It saves four images from each extreme and four random images outside those extremes, using seed 42.
+
+The following page shows one example per group, displaying two of the ten scoring references. Best and worst refer to CIDEr ranking; low scores can reflect wording differences even when a description is partly correct.
+
+\clearpage
+\subsection{Best, worst and random examples}
+\begin{figure}[h]
+\centering
+\includegraphics[width=.82\linewidth]{figures/captioning/best_example.png}
+\caption{Highest mean-CIDEr example, test index 5515. Both methods mention the woodpecker's red head and black wings, agreeing with prominent attributes in the human descriptions.}
+\label{fig:caption-best}
+\end{figure}
+The greedy caption adds a white belly, while beam search uses a shorter description. Their CIDEr scores are 3.138 and 4.033. These are per-image scores, which can be much higher than the corpus averages.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.82\linewidth]{figures/captioning/worst_example.png}
+\caption{Lowest mean-CIDEr example, test index 752. Both methods produce the same description for an American Crow, with CIDEr approximately 0.002.}
+\label{fig:caption-worst}
+\end{figure}
+The generated black-wing description is broadly compatible with the crow, yet it is generic and matches the references poorly in distinctive weighted phrases. This illustrates why the lowest CIDEr example is not automatically a completely false description.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.82\linewidth]{figures/captioning/random_example.png}
+\caption{Random example, test index 4835. Both methods mention a yellow belly. The greedy output adds several attributes, increasing its specificity and its opportunities for error.}
+\label{fig:caption-random}
+\end{figure}
+The random example achieves greedy CIDEr 1.059 and beam CIDEr 1.490. Inspection should check each mentioned feature against the image as well as the reference wording.
+
+\begingroup\raggedright
+Scores and predictions are stored in \path{outputs/captioning/evaluation/}. Evaluation uses \path{src/evaluation/captioning.py}, and the cards use \path{src/visualization/compare_captions.py}.\par
+\endgroup
+\clearpage
+\section{Captioning Benchmarking}
+\subsection{Purpose and compared checkpoints}
+This experiment compares our CUB-trained attention LSTM with two pretrained captioning checkpoints: BLIP base and ViT-GPT2. It asks how well each model's generated text agrees with the ten CUB descriptions for each test photograph. The external checkpoints are used directly, without additional training on our CUB training split.
+
+\begingroup\raggedright
+The benchmark loads \path{Salesforce/blip-image-captioning-base} and \path{nlpconnect/vit-gpt2-image-captioning}. Their repository revisions are pinned in the implementation. Downloaded weight files are checked against stored SHA-256 values, making the intended external weights identifiable.\par
+\endgroup
+
+Our model combines the frozen classification encoder with the decoder trained on CUB captions. This gives it experience with the dataset's vocabulary and descriptive style. The comparison therefore evaluates these particular saved systems; it does not isolate architecture from training data.
+
+\subsection{Shared evaluation conditions}
+All three systems generate captions for the same 5,794 official test images, scored against the same ten references per image. Before reuse, our saved beam predictions are checked against the test indices, filenames and cleaned reference lists. Missing or mismatched rows cause an error.
+
+The external models receive the same field of view used for our test evaluation: resize the shorter side to 256 pixels and take a central $224 \times 224$ crop. Each external model then applies its own pretrained image processor, including its required resizing and normalization. Sharing the crop aligns visible content while preserving each checkpoint's expected numerical inputs.
+
+External generation uses five beams, deterministic decoding, a limit of 30 new tokens and a length penalty of zero. Our saved five-beam outputs use the 30-step limit described earlier. Tokenizers and stopping conventions remain model-specific. All outputs use the same project text preparation and scoring function.
+
+\subsection{Saved benchmark results}
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lrrr@{}}
+\textbf{Measure} & \textbf{Our LSTM} & \textbf{BLIP base} & \textbf{ViT-GPT2}\\
+\hline
+BLEU-1 & 0.9195 & 0.2958 & 0.4589\\
+BLEU-4 & 0.6674 & 0.0594 & 0.0761\\
+ROUGE-L & 0.7512 & 0.3107 & 0.3277\\
+METEOR & 0.3982 & 0.1226 & 0.1415\\
+CIDEr & 0.7824 & 0.0595 & 0.0333\\
+Distinct captions & 116 & 716 & 961\\
+Most common caption count & 1,489 & 842 & 610\\
+\hline
+\end{tabular}
+\end{center}
+Our model leads all five reference-based metrics. Both external systems generate more distinct captions. These two findings describe different properties: agreement with the reference text and variation across generated sentences.
+
+\clearpage
+\subsection{Visual comparison and interpretation}
+\begin{figure}[h]
+\centering
+\includegraphics[width=.82\linewidth]{figures/captioning/benchmark_comparison.png}
+\caption{Captioning benchmark on all 5,794 test images. Every panel has its own vertical scale. The first five panels measure reference agreement; the final panel counts distinct generated captions.}
+\label{fig:caption-benchmark}
+\end{figure}
+
+The large reference-score advantage is consistent with our decoder learning CUB's repeated descriptions of feather colors, body parts and bill shapes. A general caption about a bird's activity or surroundings can receive little credit when the references focus on its appearance. The scores alone cannot establish the cause of every difference.
+
+For example, the first saved test image has our caption \textit{this bird has wings that are brown and has a long bill}. BLIP produces \textit{the bird is flying}, and ViT-GPT2 produces \textit{a bird flying over a body of water}. The references predominantly describe the bird's color, bill and wings. Our phrasing overlaps those details more closely; checking the photograph remains necessary to judge each statement's visual accuracy.
+
+\subsection{What we can conclude}
+For this CUB reference-based evaluation, our saved LSTM with beam search is the strongest of the three tested systems. However, its 116 distinct captions and 1,489 repetitions of its most common sentence show limited variation. Higher scores do not establish general superiority on unrelated images or guarantee detailed, correct captions.
+
+The external models offer more varied sentences under these settings, but variation by itself is not evidence of better grounding in the image. A stronger follow-up would include human checks of attribute correctness and hallucinated details, alongside an evaluation of the external models after comparable CUB adaptation. These checks have not been performed here.
+
+\subsection{Implementation and saved evidence}
+\begingroup\raggedright
+The benchmark is implemented in \path{src/evaluation/benchmark_captioning.py}. Shared scoring is in \path{src/evaluation/captioning.py}, and the common crop is in \path{src/data/transforms.py}.
+
+Results are in \path{outputs/captioning/benchmarking/}: \path{comparison.csv} stores scores, \path{comparison.png} stores the chart, and \path{predictions.json} stores captions, references and per-image CIDEr. This section reuses saved results without rerunning inference.\par
+\endgroup
+\clearpage
+\section{MLflow Experiment Tracking}
+\subsection{Purpose and basic terms}
+MLflow records what happened during training so that results can be traced back to their settings. In this project it acts as a local experiment notebook. It does not train the networks itself or improve their accuracy; the training code sends information to it.
+
+An \textbf{experiment} groups related work, such as colorization training. A \textbf{run} records one execution or one part of that execution. A \textbf{parameter} describes a setting, such as learning rate. A \textbf{metric} is a measured value, such as validation loss. An \textbf{artifact} is a saved file attached to a run, such as a training-curve image. A \textbf{tag} supplies additional descriptive information, including our checkpoint paths.
+
+\subsection{Local storage and classification runs}
+All three task-training workflows use the tracking URI \path{sqlite:///outputs/mlflow.db}. The SQLite database stores experiment and run records, parameters, metrics and tags. The registered artifact locations point into the local \path{mlruns/} directory, where attached files are stored. The database and artifact directory therefore serve complementary purposes.
+
+Classification logging begins in \path{src/training/workflow.py}. The outer run records the full configuration as an artifact and logs architecture, seed, device, PyTorch version, hardware and training/validation image counts. After training, it records the best validation accuracy and elapsed seconds, attaches training curves and split information, and tags the checkpoint's absolute path.
+
+Inside that outer run, \path{src/training/trainer.py} starts a nested run. It logs optimizer settings and an epoch-by-epoch history of training loss, training accuracy, validation loss, validation accuracy and learning rate. The nested run also records the best validation accuracy. Consequently, two related run records can describe one training trial; counting every database run as a different trained model would overcount the experiments.
+
+\subsection{What each task records}
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{.19\linewidth}p{.37\linewidth}p{.36\linewidth}@{}}
+\textbf{Task} & \textbf{Settings and metrics} & \textbf{Attached files and links}\\
+\hline
+Classification & \raggedright Model identity and environment; optimizer settings; losses, accuracies and learning rate by epoch; best validation accuracy and duration. & \raggedright Full configuration, training curves, split manifest and a checkpoint-path tag.\tabularnewline
+Colorization & \raggedright Training/data settings, seed and source encoder digest; train/validation loss and learning rate; encoder learning rate during fine-tuning; best validation loss. & \raggedright Training curves, best prediction preview, split manifest and a checkpoint-path tag.\tabularnewline
+Captioning & \raggedright Training/model/data settings, seed, encoder digest and vocabulary size; train/validation loss by epoch; best validation loss and epoch. & \raggedright Training curves, run summary, split manifest and a checkpoint-path tag.\tabularnewline
+\hline
+\end{tabular}
+\end{center}
+Colorization records its two training stages separately. Captioning records the frozen-encoder attention-LSTM run. The encoder digest identifies the intended source weights shared with the downstream tasks.
+
+\clearpage
+\subsection{Experiments present in the saved database}
+Read-only inspection of the existing database confirms the experiment groups below. These names are actual saved identifiers, which can be selected in the interface.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}p{.43\linewidth}p{.49\linewidth}@{}}
+\textbf{Experiment name} & \textbf{Purpose}\\
+\hline
+\texttt{milestone1}, \texttt{scratch\_mix} & Classification training records.\\
+\texttt{grid\_scratch}, \texttt{grid\_resnet18} & Grid-search classification trials.\\
+\texttt{random\_scratch}, \texttt{random\_resnet18} & Random-search classification trials.\\
+\texttt{full\_tuned} & Full training of selected search configurations.\\
+\texttt{colorization} & Frozen-encoder and encoder-fine-tuning stages.\\
+\texttt{captioning} & Attention-LSTM caption training.\\
+\texttt{synthetic\_contract\_check} & Software verification runs, separate from model-performance experiments.\\
+\hline
+\end{tabular}
+\end{center}
+
+The database also contains the default experiment. Saved records can include earlier trials and software checks, so the presence of a run does not mean it is the selected final model. Final selection should be read together with the selection files, checkpoint configuration and evaluation results described in the task sections.
+
+\subsection{Opening and reading the interface}
+From the project root, run the following PowerShell command:
+\begin{quote}
+\small\ttfamily
+.\textbackslash .venv\textbackslash Scripts\textbackslash mlflow.exe ui --backend-store-uri sqlite:///outputs/mlflow.db
+\end{quote}
+While it is running, open \url{http://127.0.0.1:5000} in a browser.
+
+Select an experiment, then open a run to inspect its parameters, metric history and artifacts. For classification, inspect the child run for per-epoch curves and the parent run for the full configuration and attached files. Compare validation histories across appropriate runs, rather than selecting settings using the final test scores.
+
+For example, a validation-loss curve can show whether improvement has stalled while training loss continues falling. MLflow helps display that evidence; checkpoint saving and early stopping are implemented by our training loops.
+
+\subsection{Relationship to the saved project results}
+Checkpoint tags point to files in the output directories; the training code does not upload the model weights as MLflow model artifacts. Preserve the output checkpoints as well as the database and \path{mlruns/}. Existing artifact locations and checkpoint tags include absolute Windows paths, so moving the project may require updating those references for the interface.
+
+The project also saves ordinary histories, summaries, figures and evaluation files under \path{outputs/}. They remain directly inspectable without opening MLflow. Post-training confusion matrices, caption scores and benchmark tables are saved by their evaluation scripts; they should not be assumed to be logged automatically by these training integrations.
+
+\begingroup\raggedright
+Downstream logging: \path{src/training/colorization.py} and \path{src/training/captioning.py}. Interface instructions: \path{README.md}.\par
+\endgroup
+\clearpage
+\section{Project Structure, CLI Usage and Reproducibility}
+\subsection{Finding the implementation and results}
+The repository separates code, settings, data and results. Run commands from the project root, which contains \path{src/}, \path{configs/} and \path{requirements.txt}. In this workspace, use the inner project folder.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}p{.30\linewidth}p{.62\linewidth}@{}}
+\textbf{Folder or file} & \textbf{Purpose}\\
+\hline
+\path{src/data/} & Dataset loading, cleaning, splitting, EDA, transforms and task-specific batches.\\
+\path{src/models/} & Scratch and transfer classifiers, shared encoder, colorization model and caption decoder.\\
+\path{src/training/} & Training loops, losses, hyperparameter searches and experiment logging.\\
+\path{src/evaluation/} & Metrics and comparisons with reference models.\\
+\path{src/visualization/} & Training plots, Grad-CAM and prediction comparisons.\\
+\path{src/cli.py} & Terminal entry point for training, tuning, EDA, evaluation and prediction.\\
+\path{configs/}, \path{benchmarks/} & Training configurations and classification reference information.\\
+\path{data/} & Locally saved CUB splits and the cleaning manifest.\\
+\path{outputs/} & Model checkpoints, histories, metrics, figures and predictions.\\
+\path{bird_images/} & Five local bird photographs for demonstration.\\
+\path{tests/} & Automated checks of data handling, training, models and inference.\\
+\path{report/} & This PDF, its editable LaTeX source and supporting figures.\\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Files needed to use the trained models}
+\begingroup\raggedright
+Classification uses \path{outputs/resnet18_50/best_model.pt}. The scratch comparison uses \path{outputs/mix001/best_model.pt}. Their selected paths are recorded in \path{outputs/tuned/selection.json}.
+
+Colorization uses \path{outputs/colorization/finetune/best_model.pt} by default. Captioning uses \path{outputs/captioning/best_model.pt}, which also stores its vocabulary. Both downstream model loaders require the matching shared export, \path{outputs/resnet18_50/encoder.pt}.\par
+\endgroup
+
+A single-image prediction needs the input photograph and the chosen model files, not the full CUB dataset. Training, dataset evaluation and benchmarking require the dataset. The local dataset, checkpoints, environment and caches are excluded from Git; a fresh clone must be accompanied by the required files or a setup and training process.
+
+\clearpage
+\subsection{Running the three tasks from PowerShell}
+Run these commands from the project root using the existing virtual environment. The variable below holds the Python executable path; the PowerShell call operator \texttt{\&} runs that executable. A backtick at a line's end continues the same command on the next line.
+
+\begingroup\small
+\begin{verbatim}
+$py = ".\.venv\Scripts\python.exe"
+
+# Predict the species
+& $py -m src.cli predict --task classification `
+  --checkpoint outputs/resnet18_50/best_model.pt `
+  --image bird_images/bird1.jpg
+
+# Reconstruct color from grayscale
+& $py -m src.cli predict --task colorization `
+  --image bird_images/bird1.jpg
+
+# Generate greedy and beam captions
+& $py -m src.cli predict --task caption `
+  --image bird_images/bird1.jpg
+\end{verbatim}
+\endgroup
+
+The inference commands are implemented in \path{src/cli.py}. Classification prints the five highest-scoring species and their softmax probabilities. Captioning prints the greedy and beam outputs. Colorization prints the saved image path.
+
+\subsection{Reading the generated predictions}
+\begingroup\raggedright
+Classification saves \path{outputs/predict/prediction.json}. Colorization saves \path{outputs/colorization/predictions/bird1_colorized.png}. Captioning saves \path{outputs/captioning/prediction.json}.
+
+Replace the image argument with another photograph, including a quoted absolute path if needed. Use \texttt{--output-dir} to separate results. Repeating a prediction with the same destination can replace its previous output. Captioning supports \texttt{--method greedy}, \texttt{--method beam} or \texttt{--method both}, with \texttt{--beam-size} and \texttt{--max-length} options.\par
+\endgroup
+
+\subsection{Full-image colorization and interpretation}
+The colorization CLI converts the supplied image to grayscale, fits it into the model's square input using padding, predicts RGB, removes the padding and restores the original image dimensions. This preserves the photograph's field of view. It avoids the missing edges caused by using a central crop for a non-square demonstration image. The implementation is in \path{src/evaluation/colorization.py}.
+
+The network still predicts at its model resolution, so restoring dimensions does not recover original high-resolution detail. Its colors are plausible estimates, not guaranteed recovery of the photograph's actual colors. Reported test scores use the evaluation crop protocol described earlier, which differs from this full-image demonstration preprocessing.
+
+Classification and captioning retain their evaluation crop transforms. Their terminal results should be interpreted as predictions from that cropped view.
+
+\clearpage
+\subsection{Reproducibility controls}
+The recorded training environment used Windows, Python 3.13, PyTorch 2.7.1 with CUDA 12.6 and an NVIDIA RTX 4050 Laptop GPU. The scripts choose CPU when CUDA is unavailable. Caption-metric evaluation additionally requires Java for METEOR; ordinary caption generation does not invoke that scorer.
+
+The classification workflow seeds Python, NumPy and PyTorch with seed 42 and configures deterministic cuDNN behavior. Shared split logic, cleaning exclusions and saved manifests make the partition auditable. Exact retraining results can still vary across hardware and software environments.
+
+The shared encoder loader checks a pinned SHA-256 digest to detect unintended weight replacement. Classifier loading reconstructs the architecture and restores saved weights without requesting pretrained ImageNet weights.
+
+\subsection{Implemented automated checks}
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}p{.29\linewidth}p{.63\linewidth}@{}}
+\textbf{Area} & \textbf{What the tests check}\\
+\hline
+Data pipeline & \raggedright Repeatable, disjoint stratified splits; training-only cleaning; label decoding; task batches and training-only caption vocabulary.\tabularnewline
+Models and training & \raggedright Feature dimensions, classifier/encoder consistency, checkpoint reloads and Grad-CAM validity; caption training updates the intended parameters.\tabularnewline
+Colorization & \raggedright Loss, evaluation, fine-tuning controls, benchmarks and inference that preserves edges and removes padding.\tabularnewline
+Captioning & \raggedright Decoder and attention behavior, greedy/beam generation, stopping limits, reference scoring and benchmark input matching.\tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+Run the suite from the project root:
+\begingroup\small
+\begin{verbatim}
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+\end{verbatim}
+\endgroup
+These are software checks, many using small synthetic inputs or mocked components. Passing them supports implementation correctness; it is not a substitute for evaluating the saved models on real test images.
+
+\subsection{Saved verification evidence and practical limits}
+The caption training summary records identical best and reloaded validation losses: 2.4039937266. Its training routine reloads the selected checkpoint and rejects a difference greater than $10^{-5}$. This provides a direct saved check that the caption checkpoint reproduces its selected validation result.
+
+Benchmark scripts check prediction/reference alignment or model-file identity. This section describes existing code and saved evidence. No training or complete test-suite rerun was performed while preparing it.
+
+\begingroup\raggedright
+Setup and training/evaluation commands are in \path{README.md}. Keep the supplied checkpoints and local dataset for the demonstration. Moving the project requires checking machine-specific dataset metadata and MLflow paths.\par
+\endgroup
+\clearpage
+\section{Final Model Selection and Overall Results}
+\subsection{How the final systems were chosen}
+The final project contains three task-specific prediction systems. Classification supplies the selected ResNet-18 encoder, while colorization and captioning add their own learned components. Validation results determine the retained training checkpoints. The official test split provides the final performance measurements.
+
+For classification, short searches proposed alternative settings, followed by full retraining of the search winners. The retrained scratch candidate reached 29.59\% validation accuracy, below the retained scratch run's 30.68\%. The retrained ResNet-18 candidate reached 73.51\%, below the retained transfer run's 74.02\%. We therefore kept the original full-run checkpoints rather than automatically replacing them with search winners.
+
+\subsection{Selected classifier and shared encoder}
+The official species classifier is the ImageNet-initialized, fine-tuned ResNet-18. Its epoch-19 checkpoint achieved the stronger validation accuracy of the two selected classifier families: 74.02\%, compared with 30.68\% for the scratch CNN. The scratch model remains a comparison baseline.
+
+\begingroup\raggedright
+The classifier is \path{outputs/resnet18_50/best_model.pt}. Its exported feature extractor is \path{outputs/resnet18_50/encoder.pt}; downstream loaders verify its pinned digest. The scratch comparison is \path{outputs/mix001/best_model.pt}. Selection decisions are recorded in \path{outputs/tuned/selection.json}.\par
+\endgroup
+
+\subsection{Selected colorization model}
+The selected colorizer is the second-stage model: the decoder together with fine-tuned ResNet stages 3 and 4. Its best checkpoint is epoch 4 of that stage, selected by the lowest validation loss, 0.0544611. The frozen-encoder stage provides the starting model and comparison baseline.
+
+\begingroup\raggedright
+The default prediction checkpoint is \path{outputs/colorization/finetune/best_model.pt}. The frozen-stage checkpoint is \path{outputs/colorization/decoder/best_model.pt}. Fine-tuning updates the colorization model's own encoder weights; it does not replace the original shared export used by captioning.\par
+\endgroup
+
+\subsection{Selected captioning model and decoding choices}
+The captioner uses the frozen selected encoder with the trained attention-LSTM decoder. Epoch 50 is retained because it has the lowest validation cross-entropy, 2.4039937266. Reloading that saved checkpoint reproduces the same recorded validation loss.
+
+\begingroup\raggedright
+The decoder checkpoint and vocabulary are in \path{outputs/captioning/best_model.pt}. Greedy and five-beam decoding use the same weights. The CLI returns both by default; beam search has the stronger reported reference-based test scores, while greedy generates more distinct captions.\par
+\endgroup
+
+Beam search is therefore the higher-scoring decoding option in our evaluation, not a separately trained checkpoint. The saved evidence does not include a separate validation-based selection experiment for decoding methods. Its test-score advantage must be considered alongside its repetition problem.
+
+\clearpage
+\subsection{Final results on the official test set}
+All results below use the 5,794-image official test split. Each task retains its previously described preprocessing and metric definitions. The measures have different meanings and scales, so they cannot be combined into one project-wide accuracy.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}p{.23\linewidth}p{.27\linewidth}p{.42\linewidth}@{}}
+\textbf{Task} & \textbf{System} & \textbf{Final test measurements}\\
+\hline
+Classification & \raggedright Selected ResNet-18 & \raggedright Accuracy 72.11\%; macro precision 73.67\%, recall 72.31\%, F1 72.15\%.\tabularnewline
+Classification & \raggedright Scratch comparison & \raggedright Accuracy 30.13\%.\tabularnewline
+Colorization & \raggedright Fine-tuned model & \raggedright MAE 0.04916; PSNR 23.90 dB; SSIM 0.92017.\tabularnewline
+Captioning & \raggedright Attention LSTM, five beams & \raggedright BLEU-1 0.9195; BLEU-4 0.6674; ROUGE-L 0.7512; METEOR 0.3982; CIDEr 0.7824.\tabularnewline
+Captioning & \raggedright Same model, greedy & \raggedright BLEU-1 0.9130; BLEU-4 0.5076; ROUGE-L 0.6249; METEOR 0.3222; CIDEr 0.4625.\tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{What the results demonstrate}
+\textbf{Classification:} ResNet-18 correctly classifies 4,178 test images. Transfer learning improves test accuracy by approximately 41.97 percentage points over our scratch CNN. This supports selecting its representation for the downstream tasks, while leaving substantial difficulty in distinguishing similar species.
+
+\textbf{Colorization:} Fine-tuning improves MAE, PSNR and SSIM over the frozen-encoder model. However, the grayscale baseline has higher SSIM, 0.93214, than our colorizer. Structural similarity alone therefore does not demonstrate successful recovery of color. The visual examples show that bright plumage can remain muted.
+
+\textbf{Captioning:} Five-beam decoding improves reference agreement over greedy decoding. It generates only 116 distinct captions, compared with 1,037 for greedy, and repeats its most frequent sentence on 1,489 images. Strong overlap scores coexist with limited descriptive variety and do not guarantee that every mentioned attribute is correct.
+
+\subsection{How the three systems fit together}
+The project reuses a selected visual representation across related tasks, but each output requires a different final component: a species-classification layer, an RGB reconstruction decoder or an attention-based language decoder. Colorization adapts part of the encoder during its second stage; captioning keeps the source encoder frozen. The final system is a collection of related models rather than one jointly trained multitask network.
+
+The reference benchmarks provide context under their recorded protocols. Differences in training data, adaptation and evaluation settings prevent a universal ranking against all external systems. The task-specific benchmark sections document those qualifications.
+
+\begingroup\raggedright
+Evidence: \path{outputs/tuned/selection.json}; the classifier metrics under \path{outputs/tuned/}; \path{outputs/colorization/evaluation/comparison.csv}; and \path{outputs/captioning/evaluation/comparison.csv}. Checkpoint epochs and validation losses are recorded in the corresponding \path{run_summary.json} files.\par
+\endgroup
+\clearpage
+\section{Limitations and Future Improvements}
+\subsection{Classification: remaining species errors}
+The selected ResNet-18 reaches 72.11\% test accuracy, leaving 1,616 of 5,794 images incorrectly classified. The scratch CNN reaches 30.13\%. These results show that feature reuse is effective in our experiments, but neither system solves fine-grained recognition reliably.
+
+Similar plumage, small diagnostic markings, pose changes, partial visibility and backgrounds can make species difficult to distinguish. Confusion matrices identify the recurring errors, while Grad-CAM provides approximate evidence about contributing image regions. A heatmap cannot prove that the network uses the correct biological features.
+
+A practical next experiment would review the most confused species pairs and compare the existing crop with a crop that preserves the full bird. Higher-resolution inputs or carefully checked bird-focused crops could then be evaluated. They may retain small markings, but increase computation or introduce localization errors. Any proposed change should be selected using validation performance.
+
+\subsection{Classification: limited search and training evidence}
+Each search uses four ten-epoch trials per architecture. Short training runs provide economical screening, but their rankings need not match longer training. Indeed, neither fully retrained search winner surpassed its retained baseline. Our results therefore support the selected checkpoints, not a claim that all useful hyperparameters have been explored.
+
+A future study could compare more settings under a fixed compute budget, train promising candidates longer and repeat the strongest configurations with several seeds. Mean and variation across runs would distinguish consistent gains from run-to-run differences. Additional epochs alone are not a guarantee of better validation accuracy.
+
+\subsection{Colorization: muted and uncertain colors}
+The fine-tuned model improves MAE and PSNR over grayscale, but bright plumage can remain desaturated. A grayscale photograph does not uniquely specify its original colors: different RGB colors can produce similar gray values. Our deterministic model returns one estimate and cannot establish the bird's true colors from missing information alone.
+
+The pixel-based training objective can favor conservative predictions. One future experiment would separate luminance from color prediction and compare objectives that emphasize chromatic differences or plausible saturation. This should be tested for both visual realism and preservation of genuine details; increasing saturation indiscriminately can create incorrect colors.
+
+\subsection{Colorization: metrics and resolution}
+The unchanged grayscale baseline has SSIM 0.93214, above our model's 0.92017. This demonstrates that preserving structure can yield a high SSIM without reconstructing the missing color. MAE, PSNR and SSIM must therefore be interpreted alongside the images, rather than treated as interchangeable measures of color realism.
+
+The model operates at $224 \times 224$. Restoring a prediction to its original dimensions preserves output size, but cannot reconstruct all original fine detail. A higher-resolution model and human comparison of color plausibility would provide useful follow-up evidence. The full-image CLI preprocessing also differs from the center-crop test protocol, so those saved test scores should not be presented as measurements of arbitrary CLI photographs.
+
+\clearpage
+\subsection{Captioning: repetition and incorrect attributes}
+Beam decoding produces only 116 distinct captions across 5,794 test images. Its most common sentence appears 1,489 times, approximately 25.7\% of the set. Greedy decoding produces 1,037 distinct captions but lower reference scores. This is a clear tradeoff in our saved results: stronger overlap with human wording coexists with more repetition.
+
+A common description can miss distinctive markings or assign the wrong color or body-part attribute. Reference overlap alone cannot establish whether every generated claim is visible. A useful next evaluation would manually label a fixed image sample for correct attributes, missing details and unsupported statements.
+
+Possible decoding experiments include length normalization, repetition controls or diversity-aware candidate selection. These are proposed extensions, not implemented improvements. They should be compared on validation images for correctness as well as variety: generating more different sentences is not sufficient evidence of better captions.
+
+\subsection{Captioning: training and benchmark scope}
+Training samples one human caption per image per epoch, while validation loss uses the first reference and teacher forcing. Generation must instead rely on its own earlier words. An early word error can affect later output, so low teacher-forced loss does not guarantee an accurate complete description.
+
+Future experiments could validate generated captions against all references and compare carefully controlled encoder adaptation or decoder changes. Such experiments would require additional training and a validation-based selection protocol. They cannot be assumed to improve the supplied checkpoint.
+
+BLIP and ViT-GPT2 were evaluated without CUB-specific fine-tuning, whereas our decoder learned the CUB caption style. Their lower scores under our protocol do not establish that our system is a stronger general-purpose captioner. Matched adaptation and an independent image collection would make a broader comparison more informative.
+
+\subsection{Shared evaluation and reproducibility limits}
+The task results use one dataset and selected runs, without reported multi-seed averages or confidence intervals. External bird photographs may differ in species, composition and image quality. The classifier always chooses among its 200 known species; its top score is not evidence that an unfamiliar bird belongs to that set.
+
+Published classification benchmarks have different training budgets and settings. The local generative benchmarks share images and references where applicable, but use models with different prior training. These comparisons provide context rather than a fully controlled test of architecture alone.
+
+Seeds, saved splits, checkpoint reloads and weight checks help trace results. Changing software, hardware or local paths can still affect execution. A portable environment specification and checks after moving the files would make the project easier to distribute.
+
+\subsection{Priorities for further work}
+The first priority is targeted validation: inspect frequent species confusions, compare color realism on a fixed image sample, and audit caption attributes and repetition. Next, test one change at a time under a fixed validation protocol and retain the current models as baselines. Keep the official test set for final assessment rather than repeatedly choosing improvements from its scores.
+
+\clearpage
+\section{Conclusion}
+This project developed a complete bird-image pipeline for species classification, grayscale-to-color reconstruction and image captioning using CUB-200-2011. It connects dataset inspection and cleaning with task-specific preprocessing, model training, evaluation, visual analysis and terminal inference. The retained data partition contains 4,800 training images, 1,193 validation images and 5,794 official test images across 200 species.
+
+\subsection{Main findings}
+For classification, we compared a custom residual CNN trained from scratch with an ImageNet-pretrained ResNet-18 fine-tuned on birds. The selected scratch model achieved 30.13\% test accuracy, while ResNet-18 achieved 72.11\%, correctly classifying 4,178 test images. Grid and random searches explored alternative training settings, but the fully retrained search winners did not outperform the retained full-run baselines. This illustrates why promising short-trial results must be checked through longer training and validation.
+
+ResNet-18 was selected as the official classifier and source encoder. Its visual features supported both downstream tasks, demonstrating a practical use of transfer learning beyond species prediction. The models remain separate task-specific systems: they share an initial representation rather than a joint multitask training objective.
+
+For colorization, a decoder learned to reconstruct RGB from grayscale using the encoder's spatial features and skip connections. Fine-tuning the decoder and the later encoder stages improved performance over the frozen-encoder stage. The selected model achieved MAE 0.04916, PSNR 23.90 dB and SSIM 0.92017. Reconstructed colors can remain muted, and the grayscale baseline's higher SSIM shows why structural similarity alone is insufficient to judge color recovery.
+
+For captioning, a frozen encoder supplied image regions to an attention-LSTM decoder. Five-beam generation achieved BLEU-4 0.6674, METEOR 0.3982 and CIDEr 0.7824, exceeding greedy decoding on the reported reference metrics. However, beam search produced only 116 distinct captions and repeated its most common sentence on 1,489 test images. Strong reference agreement therefore did not imply diverse or consistently image-specific descriptions.
+
+\subsection{What the project demonstrates}
+The experiments show the value of evaluating both numerical results and actual predictions. Confusion matrices reveal species errors, Grad-CAM helps inspect contributing regions, and generated-image and caption comparisons expose weaknesses that aggregate metrics can hide. Benchmarks add context, provided their different training conditions and evaluation protocols remain explicit.
+
+The implementation also makes the work inspectable. Saved configurations, split manifests, histories, checkpoints, MLflow records and automated checks connect the reported outputs to their source code. The CLI makes all three tasks available for local demonstration using the retained model files.
+
+The next useful improvements are targeted rather than simply longer training: investigate confused species, evaluate color plausibility alongside pixel metrics, and check caption attributes and repetition on a fixed validation sample. The final project provides working implementations and measured baselines for those experiments, while documenting the remaining limitations.
+\clearpage
+\section{References}
+The sources below document the datasets, methods, benchmark models and software used in this project. Linked titles open the original paper, official documentation or model repository. Project scores come from the saved experiments described in this report. Online sources were checked on 19 December 2026.
+
+\subsection{Datasets, classification and training methods}
+\begin{enumerate}
+\setlength{\itemsep}{.55em}
+\item C. Wah, S. Branson, P. Welinder, P. Perona and S. Belongie. \href{https://www.vision.caltech.edu/datasets/cub_200_2011/}{\textit{The Caltech-UCSD Birds-200-2011 Dataset}}. California Institute of Technology, Technical Report CNS-TR-2011-001, 2011. Original bird images, species annotations and official split.
+
+\item Multimodal-Fatima. \href{https://huggingface.co/datasets/Multimodal-Fatima/CUB_train}{\textit{CUB\_train}}. Hugging Face dataset repository. Caption-enriched training records used by the project's downloader.
+
+\item Multimodal-Fatima. \href{https://huggingface.co/datasets/Multimodal-Fatima/CUB_test}{\textit{CUB\_test}}. Hugging Face dataset repository. Caption-enriched official test records used in evaluation.
+
+\item J. Deng, W. Dong, R. Socher, L.-J. Li, K. Li and L. Fei-Fei. \href{https://image-net.org/static_files/papers/imagenet_cvpr09.pdf}{\textit{ImageNet: A Large-Scale Hierarchical Image Database}}. CVPR, 2009. Dataset underlying the pretrained classification backbone.
+
+\item K. He, X. Zhang, S. Ren and J. Sun. \href{https://arxiv.org/abs/1512.03385}{\textit{Deep Residual Learning for Image Recognition}}. CVPR, 2016. ResNet-18 and the residual-learning principle.
+
+\item H. Zhang, M. Cisse, Y. N. Dauphin and D. Lopez-Paz. \href{https://arxiv.org/abs/1710.09412}{\textit{mixup: Beyond Empirical Risk Minimization}}. ICLR, 2018. Mixed-image and mixed-target training.
+
+\item S. Yun, D. Han, S. J. Oh, S. Chun, J. Choe and Y. Yoo. \href{https://arxiv.org/abs/1905.04899}{\textit{CutMix: Regularization Strategy to Train Strong Classifiers with Localizable Features}}. ICCV, 2019. Patch mixing and area-weighted targets.
+
+\item I. Loshchilov and F. Hutter. \href{https://arxiv.org/abs/1711.05101}{\textit{Decoupled Weight Decay Regularization}}. ICLR, 2019. AdamW optimization.
+
+\item C. Szegedy, V. Vanhoucke, S. Ioffe, J. Shlens and Z. Wojna. \href{https://arxiv.org/abs/1512.00567}{\textit{Rethinking the Inception Architecture for Computer Vision}}. CVPR, 2016. Label smoothing; the project uses this regularization idea, not the Inception architecture.
+
+\item J. Bergstra and Y. Bengio. \href{https://www.jmlr.org/papers/v13/bergstra12a.html}{\textit{Random Search for Hyper-Parameter Optimization}}. Journal of Machine Learning Research, 13:281--305, 2012. Background for random versus grid search.
+\end{enumerate}
+
+\clearpage
+\subsection{Explanation, image quality and caption evaluation}
+\begin{enumerate}
+\setcounter{enumi}{10}
+\setlength{\itemsep}{.7em}
+\item R. R. Selvaraju et al. \href{https://arxiv.org/abs/1610.02391}{\textit{Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization}}. ICCV, 2017. Gradient-weighted spatial explanations for class predictions.
+
+\item Z. Wang, A. C. Bovik, H. R. Sheikh and E. P. Simoncelli. \href{https://ece.uwaterloo.ca/~z70wang/publications/ssim.html}{\textit{Image Quality Assessment: From Error Visibility to Structural Similarity}}. IEEE Transactions on Image Processing, 13(4), 2004. SSIM image-quality measure.
+
+\item S. Hochreiter and J. Schmidhuber. \href{https://doi.org/10.1162/neco.1997.9.8.1735}{\textit{Long Short-Term Memory}}. Neural Computation, 9(8):1735--1780, 1997. Recurrent memory mechanism used in the caption decoder.
+
+\item D. Bahdanau, K. Cho and Y. Bengio. \href{https://arxiv.org/abs/1409.0473}{\textit{Neural Machine Translation by Jointly Learning to Align and Translate}}. ICLR, 2015. Additive attention, adapted here to spatial image features.
+
+\item K. Papineni, S. Roukos, T. Ward and W.-J. Zhu. \href{https://aclanthology.org/P02-1040/}{\textit{BLEU: a Method for Automatic Evaluation of Machine Translation}}. ACL, 2002. Modified $n$-gram precision and brevity penalty used for BLEU-1 and BLEU-4.
+
+\item C.-Y. Lin. \href{https://aclanthology.org/W04-1013/}{\textit{ROUGE: A Package for Automatic Evaluation of Summaries}}. Text Summarization Branches Out, 2004. Source of the ROUGE family, including the ROUGE-L measure used here.
+
+\item S. Banerjee and A. Lavie. \href{https://aclanthology.org/W05-0909/}{\textit{METEOR: An Automatic Metric for MT Evaluation with Improved Correlation with Human Judgments}}. ACL Workshop on Intrinsic and Extrinsic Evaluation Measures for Machine Translation and/or Summarization, 2005. Background for METEOR; implementation details follow the scoring toolkit.
+
+\item R. Vedantam, C. L. Zitnick and D. Parikh. \href{https://arxiv.org/abs/1411.5726}{\textit{CIDEr: Consensus-based Image Description Evaluation}}. CVPR, 2015. Reference-consensus caption evaluation using weighted $n$-grams.
+
+\item Y.-H. Cao and J. Wu. \href{https://arxiv.org/abs/2103.13559}{\textit{Rethinking Self-Supervised Learning: Small is Beautiful}}. arXiv:2103.13559, 2021. Table 9 provides the published CUB classification reference values; differences from our training protocol are documented in the benchmark section.
+\end{enumerate}
+
+\clearpage
+\subsection{Pretrained generative models and software}
+\begin{enumerate}
+\setcounter{enumi}{19}
+\setlength{\itemsep}{.5em}
+\item R. Zhang, P. Isola and A. A. Efros. \href{https://arxiv.org/abs/1603.08511}{\textit{Colorful Image Colorization}}. ECCV, 2016. Paper for the ECCV16 colorization benchmark model.
+
+\item R. Zhang et al. \href{https://arxiv.org/abs/1705.02999}{\textit{Real-Time User-Guided Image Colorization with Learned Deep Priors}}. ACM Transactions on Graphics, SIGGRAPH, 2017. Paper for the SIGGRAPH17 benchmark model, used here without user hints.
+
+\item R. Zhang and contributors. \href{https://github.com/richzhang/colorization/tree/4f6009ed1495b1300231ebeb41cc4015557ddef7}{\textit{colorization: official code and pretrained models}}. GitHub repository at the project-pinned revision. Implementation and weights for the two external colorizers.
+
+\item J. Li, D. Li, C. Xiong and S. Hoi. \href{https://arxiv.org/abs/2201.12086}{\textit{BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation}}. ICML, 2022. Method underlying the external BLIP captioner.
+
+\item Salesforce. \href{https://huggingface.co/Salesforce/blip-image-captioning-base}{\textit{blip-image-captioning-base}}. Hugging Face model card and checkpoint repository. The benchmark pins its revision and verifies the weight file.
+
+\item NLP Connect. \href{https://huggingface.co/nlpconnect/vit-gpt2-image-captioning}{\textit{vit-gpt2-image-captioning}}. Hugging Face model card and checkpoint repository. External ViT-GPT2 captioner; its revision and weight digest are pinned by the benchmark.
+
+\item PyTorch contributors. \href{https://docs.pytorch.org/docs/2.7/index.html}{\textit{PyTorch 2.7 Documentation}}. Tensor operations, neural-network modules, automatic differentiation, optimizers and checkpoint loading.
+
+\item Torchvision contributors. \href{https://docs.pytorch.org/vision/0.22/models/generated/torchvision.models.resnet18.html}{\textit{Torchvision 0.22: resnet18}}. Official model and pretrained-weight documentation. The project also uses torchvision image transforms and mixing operators.
+
+\item MLflow contributors. \href{https://mlflow.org/docs/latest/ml/tracking/}{\textit{MLflow Tracking Documentation}}. Experiments, runs, parameters, metrics, tags, artifact storage and the tracking interface.
+
+\item S. Alaniz and contributors. \href{https://github.com/salaniz/pycocoevalcap}{\textit{pycocoevalcap: Python 3 support for the MS COCO caption evaluation tools}}. GitHub repository. The project uses package version 1.2 for caption scoring; reported scores follow the project's tokenization and reference protocol.
+\end{enumerate}
+\end{document}
